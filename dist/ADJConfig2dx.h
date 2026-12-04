@@ -18,6 +18,8 @@
 #include "AdjustSessionSuccess2dx.h"
 #include "AdjustSessionFailure2dx.h"
 #include "ADJStoreInfo2dx.h"
+#include "AdjustRemoteTrigger2dx.h"
+#include "AdjustThirdPartySharingResult2dx.h"
 
 enum ADJLogLevel2dx {
     ADJLogLevel2dxVerbose = 1,
@@ -39,6 +41,8 @@ private:
     void (*sessionFailureCallback)(AdjustSessionFailure2dx sessionFailure) = NULL;
     bool (*deferredDeeplinkCallback)(std::string deeplink) = NULL;
     void (*skanUpdatedCallback)(std::unordered_map<std::string, std::string> data) = NULL;
+    void (*remoteTriggerCallback)(AdjustRemoteTrigger2dx remoteTrigger) = NULL;
+    void (*thirdPartySharingSettingsChangedCallback)(AdjustThirdPartySharingResult2dx thirdPartySharingResult) = NULL;
     void initConfig(std::string appToken, std::string environment, bool allowSuppressLogLevel, std::string sdkPrefix);
 
 public:
@@ -71,12 +75,16 @@ public:
     void setSessionFailureCallback(void(*callbackMethod)(AdjustSessionFailure2dx sessionFailure));
     void setDeferredDeeplinkCallback(bool(*callbackMethod)(std::string deeplink));
     void setSkanUpdatedCallback(void(*callbackMethod)(std::unordered_map<std::string, std::string> data));
+    void setRemoteTriggerCallback(void(*callbackMethod)(AdjustRemoteTrigger2dx remoteTrigger));
+    void setThirdPartySharingSettingsChangedCallback(void(*callbackMethod)(AdjustThirdPartySharingResult2dx thirdPartySharingResult));
     void enableDeviceIdsReadingOnce();
     void enableCoppaCompliance();
     void setEventDeduplicationIdsMaxSize(int eventDeduplicationIdsMaxSize);
     void disableAppTrackingTransparencyUsage();
     void enableFirstSessionDelay();
     void setStoreInfo(ADJStoreInfo2dx storeInfo);
+    void disableFbIdReading();
+    void disableDeviceIdsReading();
     void* getConfig();
     void(*getAttributionCallback())(AdjustAttribution2dx);
     void(*getEventSuccessCallback())(AdjustEventSuccess2dx);
@@ -85,6 +93,8 @@ public:
     void(*getSessionFailureCallback())(AdjustSessionFailure2dx);
     bool(*getDeferredDeeplinkCallback())(std::string);
     void(*getSkanUpdatedCallback())(std::unordered_map<std::string, std::string>);
+    void(*getRemoteTriggerCallback())(AdjustRemoteTrigger2dx);
+    void(*getThirdPartySharingSettingsChangedCallback())(AdjustThirdPartySharingResult2dx);
 };
 
 #endif /* _ADJUST_ADJCONFIG2DX_H_ */

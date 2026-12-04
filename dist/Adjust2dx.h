@@ -23,6 +23,7 @@
 #include "AdjustAppStorePurchase2dx.h"
 #include "AdjustDeeplink2dx.h"
 #include "AdjustPurchaseVerificationResult2dx.h"
+#include "AdjustThirdPartySharingResult2dx.h"
 
 extern const std::string AdjustEnvironmentSandbox2dx;
 extern const std::string AdjustEnvironmentProduction2dx;
@@ -64,6 +65,7 @@ public:
     [[deprecated("This method does not support lambda captures. Use the std::function overload instead.")]]
     static void getAttributionWithTimeout(int timeoutInMilliseconds, void(*callback)(AdjustAttribution2dx attribution));
     static void getAttributionWithTimeout(int timeoutInMilliseconds, std::function<void(AdjustAttribution2dx)> callback);
+    static void getThirdPartySharingSettingsWithTimeout(int timeoutInMilliseconds, std::function<void(AdjustThirdPartySharingResult2dx)> callback);
     static void trackAdRevenue(AdjustAdRevenue2dx adRevenue);
     [[deprecated("This method does not support lambda captures. Use the std::function overload instead.")]]
     static void processAndResolveDeeplink(AdjustDeeplink2dx deeplink,

@@ -743,6 +743,39 @@ void Adjust2dx::getAttributionWithTimeout(int timeoutInMilliseconds, std::functi
 #endif
 }
 
+void Adjust2dx::getThirdPartySharingSettingsWithTimeout(int timeoutInMilliseconds, std::function<void(AdjustThirdPartySharingResult2dx)> callback) {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
+    ADJAdjust2dx::getThirdPartySharingSettingsWithTimeout(timeoutInMilliseconds, callback);
+#elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+    int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
+    AdjustProxy2dxInternal::thirdPartySharingSettingsCallbackMap[callbackId] = callback;
+
+    cocos2d::JniMethodInfo jmiGetThirdPartySharingSettings;
+    if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetThirdPartySharingSettings, "com/adjust/sdk/Adjust", "getThirdPartySharingSettingsWithTimeout", "(Landroid/content/Context;JLcom/adjust/sdk/OnThirdPartySharingSettingsReadListener;)V")) {
+        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_THIRD_PARTY_SHARING_SETTINGS);
+        return;
+    }
+    cocos2d::JniMethodInfo jmiInit;
+    if (!cocos2d::JniHelper::getMethodInfo(jmiInit, "com/adjust/sdk/Adjust2dxThirdPartySharingSettingsCallback", "<init>", "(J)V")) {
+        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_THIRD_PARTY_SHARING_SETTINGS);
+        return;
+    }
+    cocos2d::JniMethodInfo jmiGetContext;
+    if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetContext, "org/cocos2dx/lib/Cocos2dxActivity", "getContext", "()Landroid/content/Context;")) {
+        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_THIRD_PARTY_SHARING_SETTINGS);
+        return;
+    }
+
+    jobject jContext = (jobject)jmiGetContext.env->CallStaticObjectMethod(jmiGetContext.classID, jmiGetContext.methodID);
+    jclass clsAdjust2dxThirdPartySharingSettingsCallback = jmiInit.env->FindClass("com/adjust/sdk/Adjust2dxThirdPartySharingSettingsCallback");
+    jmethodID jmidInit = jmiInit.env->GetMethodID(clsAdjust2dxThirdPartySharingSettingsCallback, "<init>", "(J)V");
+    jobject jCallbackProxy = jmiInit.env->NewObject(clsAdjust2dxThirdPartySharingSettingsCallback, jmidInit, (jlong)callbackId);
+    jmiGetThirdPartySharingSettings.env->CallStaticVoidMethod(jmiGetThirdPartySharingSettings.classID, jmiGetThirdPartySharingSettings.methodID, jContext, (jlong)timeoutInMilliseconds, jCallbackProxy);
+    jmiGetContext.env->DeleteLocalRef(jContext);
+    jmiInit.env->DeleteLocalRef(jCallbackProxy);
+#endif
+}
+
 void Adjust2dx::trackAdRevenue(AdjustAdRevenue2dx adRevenue) {
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
     ADJAdjust2dx::trackAdRevenue(adRevenue.getAdRevenue());

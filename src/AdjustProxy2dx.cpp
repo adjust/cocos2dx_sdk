@@ -23,6 +23,7 @@ namespace AdjustProxy2dxInternal {
     std::map<int64_t, std::function<void(std::string)>> amazonAdIdCallbackMap;
     std::map<int64_t, std::function<void(AdjustPurchaseVerificationResult2dx)>> verifyPlayStorePurchaseCallbackMap;
     std::map<int64_t, std::function<void(AdjustPurchaseVerificationResult2dx)>> verifyAndTrackPlayStorePurchaseCallbackMap;
+    std::map<int64_t, std::function<void(AdjustThirdPartySharingResult2dx)>> thirdPartySharingSettingsCallbackMap;
     
     int64_t getNextCallbackId() {
         return callbackIdCounter.fetch_add(1);
@@ -59,6 +60,9 @@ namespace AdjustProxy2dxInternal {
                 break;
             case CALLBACK_TYPE_VERIFY_AND_TRACK_PLAY_STORE_PURCHASE:
                 verifyAndTrackPlayStorePurchaseCallbackMap.erase(callbackId);
+                break;
+            case CALLBACK_TYPE_THIRD_PARTY_SHARING_SETTINGS:
+                thirdPartySharingSettingsCallbackMap.erase(callbackId);
                 break;
         }
     }
@@ -645,6 +649,65 @@ JNIEXPORT bool JNICALL Java_com_adjust_sdk_Adjust2dxDeferredDeeplinkCallback_def
     std::string deeplink = std::string(deeplinkCStr);
     env->ReleaseStringUTFChars(jDeeplink, deeplinkCStr);
     return deferredDeeplinkCallbackMethod(deeplink);
+}
+
+JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxRemoteTriggerCallback_remoteTriggerReceived
+(JNIEnv *env, jobject obj, jstring jLabel, jstring jPayload) {
+    if (NULL == remoteTriggerCallbackMethod) {
+        return;
+    }
+
+    std::string label = "";
+    if (NULL != jLabel) {
+        const char *labelCStr = env->GetStringUTFChars(jLabel, NULL);
+        label = std::string(labelCStr);
+        env->ReleaseStringUTFChars(jLabel, labelCStr);
+    }
+    std::string payload = "{}";
+    if (NULL != jPayload) {
+        const char *payloadCStr = env->GetStringUTFChars(jPayload, NULL);
+        payload = std::string(payloadCStr);
+        env->ReleaseStringUTFChars(jPayload, payloadCStr);
+    }
+
+    AdjustRemoteTrigger2dx remoteTrigger = AdjustRemoteTrigger2dx(label, payload);
+    remoteTriggerCallbackMethod(remoteTrigger);
+}
+
+JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxThirdPartySharingSettingsChangedCallback_thirdPartySharingSettingsChanged
+(JNIEnv *env, jobject obj, jstring jThirdPartySharingSettingsJson) {
+    if (NULL == thirdPartySharingSettingsChangedCallbackMethod) {
+        return;
+    }
+
+    std::string thirdPartySharingSettingsJson = "";
+    if (NULL != jThirdPartySharingSettingsJson) {
+        const char *jsonCStr = env->GetStringUTFChars(jThirdPartySharingSettingsJson, NULL);
+        thirdPartySharingSettingsJson = std::string(jsonCStr);
+        env->ReleaseStringUTFChars(jThirdPartySharingSettingsJson, jsonCStr);
+    }
+
+    AdjustThirdPartySharingResult2dx thirdPartySharingResult = AdjustThirdPartySharingResult2dx(thirdPartySharingSettingsJson);
+    thirdPartySharingSettingsChangedCallbackMethod(thirdPartySharingResult);
+}
+
+JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxThirdPartySharingSettingsCallback_thirdPartySharingSettingsReadWithId
+(JNIEnv *env, jobject obj, jstring jThirdPartySharingSettingsJson, jlong jCallbackId) {
+    int64_t callbackId = (int64_t)jCallbackId;
+    auto it = AdjustProxy2dxInternal::thirdPartySharingSettingsCallbackMap.find(callbackId);
+    if (it == AdjustProxy2dxInternal::thirdPartySharingSettingsCallbackMap.end()) {
+        return;
+    }
+
+    std::string thirdPartySharingSettingsJson = "";
+    if (NULL != jThirdPartySharingSettingsJson) {
+        const char *jsonCStr = env->GetStringUTFChars(jThirdPartySharingSettingsJson, NULL);
+        thirdPartySharingSettingsJson = std::string(jsonCStr);
+        env->ReleaseStringUTFChars(jThirdPartySharingSettingsJson, jsonCStr);
+    }
+
+    it->second(AdjustThirdPartySharingResult2dx(thirdPartySharingSettingsJson));
+    AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_THIRD_PARTY_SHARING_SETTINGS);
 }
 
 JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxIsEnabledCallback_isEnabledRead
@@ -1374,6 +1437,18 @@ void setSessionTrackingSucceededCallbackMethod(void (*callback)(AdjustSessionSuc
 void setDeferredDeeplinkCallbackMethod(bool (*callback)(std::string deeplink)) {
     if (NULL == deferredDeeplinkCallbackMethod) {
         deferredDeeplinkCallbackMethod = callback;
+    }
+}
+
+void setRemoteTriggerCallbackMethod(void (*callback)(AdjustRemoteTrigger2dx remoteTrigger)) {
+    if (NULL == remoteTriggerCallbackMethod) {
+        remoteTriggerCallbackMethod = callback;
+    }
+}
+
+void setThirdPartySharingSettingsChangedCallbackMethod(void (*callback)(AdjustThirdPartySharingResult2dx thirdPartySharingResult)) {
+    if (NULL == thirdPartySharingSettingsChangedCallbackMethod) {
+        thirdPartySharingSettingsChangedCallbackMethod = callback;
     }
 }
 

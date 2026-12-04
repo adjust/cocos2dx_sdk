@@ -19,6 +19,8 @@
 #include "AdjustSessionSuccess2dx.h"
 #include "AdjustSessionFailure2dx.h"
 #include "AdjustStoreInfo2dx.h"
+#include "AdjustRemoteTrigger2dx.h"
+#include "AdjustThirdPartySharingResult2dx.h"
 
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
 #include <jni.h>
@@ -72,11 +74,15 @@ public:
     void setSessionSuccessCallback(void(*sessionSuccessCallback)(AdjustSessionSuccess2dx sessionSuccess));
     void setSessionFailureCallback(void(*sessionFailureCallback)(AdjustSessionFailure2dx sessionFailure));
     void setDeferredDeeplinkCallback(bool(*deferredDeeplinkCallback)(std::string deeplink));
+    void setRemoteTriggerCallback(void(*remoteTriggerCallback)(AdjustRemoteTrigger2dx remoteTrigger));
+    void setThirdPartySharingSettingsChangedCallback(void(*thirdPartySharingSettingsChangedCallback)(AdjustThirdPartySharingResult2dx thirdPartySharingResult));
     void enableDeviceIdsReadingOnce();
     void enableCoppaCompliance();
     void setEventDeduplicationIdsMaxSize(int eventDeduplicationIdsMaxSize);
     void enableFirstSessionDelay();
     void setStoreInfo(AdjustStoreInfo2dx storeInfo);
+    void disableFbIdReading();
+    void disableDeviceIdsReading();
     // ios only
     void disableSkanAttribution();
     void disableIdfaReading();
@@ -92,6 +98,10 @@ public:
     void enablePlayStoreKidsCompliance();
     void setFbAppId(std::string fbAppId);
     void disableAppSetIdReading();
+    void disableGoogleAdIdReading();
+    void disableAndroidIdReading();
+    void disableFireAdIdReading();
+    void disableDeviceIdsFromPluginsReading();
 
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     jobject getConfig();

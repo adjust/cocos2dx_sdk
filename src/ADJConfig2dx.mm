@@ -106,6 +106,14 @@ void ADJConfig2dx::setSkanUpdatedCallback(void(*callbackMethod)(std::unordered_m
     skanUpdatedCallback = callbackMethod;
 }
 
+void ADJConfig2dx::setRemoteTriggerCallback(void(*callbackMethod)(AdjustRemoteTrigger2dx remoteTrigger)) {
+    remoteTriggerCallback = callbackMethod;
+}
+
+void ADJConfig2dx::setThirdPartySharingSettingsChangedCallback(void(*callbackMethod)(AdjustThirdPartySharingResult2dx thirdPartySharingResult)) {
+    thirdPartySharingSettingsChangedCallback = callbackMethod;
+}
+
 void* ADJConfig2dx::getConfig() {
     return config;
 }
@@ -116,6 +124,14 @@ void ADJConfig2dx::enableDeviceIdsReadingOnce() {
 
 void ADJConfig2dx::enableCoppaCompliance() {
     [((ADJConfig *)config) enableCoppaCompliance];
+}
+
+void ADJConfig2dx::disableFbIdReading() {
+    [((ADJConfig *)config) disableFbIdReading];
+}
+
+void ADJConfig2dx::disableDeviceIdsReading() {
+    [((ADJConfig *)config) disableDeviceIdsReading];
 }
 
 void ADJConfig2dx::setEventDeduplicationIdsMaxSize(int eventDeduplicationIdsMaxSize) {
@@ -160,4 +176,12 @@ bool(*ADJConfig2dx::getDeferredDeeplinkCallback())(std::string) {
 
 void(*ADJConfig2dx::getSkanUpdatedCallback())(std::unordered_map<std::string, std::string>) {
     return skanUpdatedCallback;
+}
+
+void(*ADJConfig2dx::getRemoteTriggerCallback())(AdjustRemoteTrigger2dx) {
+    return remoteTriggerCallback;
+}
+
+void(*ADJConfig2dx::getThirdPartySharingSettingsChangedCallback())(AdjustThirdPartySharingResult2dx) {
+    return thirdPartySharingSettingsChangedCallback;
 }
