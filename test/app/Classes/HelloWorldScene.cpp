@@ -72,6 +72,9 @@ bool TestApp::init() {
     auto position = Vec2(origin.x + visibleSize.width / 2, origin.y + visibleSize.height - label->getContentSize().height + offset - divide * (++index) - 100);
     makeButton(mainMenu, "Start Test Session", position, CC_CALLBACK_1(TestApp::onStartTestSession, this));
 
+    // the phone must not lock while a test session runs
+    Device::setKeepScreenOn(true);
+
     // create and initialize test library wrapper
     TestApp::initTestLibrary();
 
