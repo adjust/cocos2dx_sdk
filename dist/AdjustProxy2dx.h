@@ -13,6 +13,7 @@
 #include <map>
 #include <functional>
 #include <atomic>
+#include <mutex>
 #include "Adjust/AdjustAttribution2dx.h"
 #include "Adjust/AdjustEventFailure2dx.h"
 #include "Adjust/AdjustEventSuccess2dx.h"
@@ -51,8 +52,30 @@ namespace AdjustProxy2dxInternal {
     extern std::map<int64_t, std::function<void(AdjustPurchaseVerificationResult2dx)>> verifyAndTrackPlayStorePurchaseCallbackMap;
     extern std::map<int64_t, std::function<void(AdjustThirdPartySharingResult2dx)>> thirdPartySharingSettingsCallbackMap;
     
+    // the maps get written on the cocos thread and read on the thread the native SDK answers on
+    extern std::mutex callbackMutex;
+
     int64_t getNextCallbackId();
     void removeCallback(int64_t callbackId, int callbackType);
+
+    template <typename T>
+    void storeCallback(std::map<int64_t, T> &callbackMap, int64_t callbackId, const T &callback) {
+        std::lock_guard<std::mutex> lock(callbackMutex);
+        callbackMap[callbackId] = callback;
+    }
+
+    // removes the callback from the map and returns it, empty when it is not there
+    template <typename T>
+    T takeCallback(std::map<int64_t, T> &callbackMap, int64_t callbackId) {
+        std::lock_guard<std::mutex> lock(callbackMutex);
+        T callback;
+        auto it = callbackMap.find(callbackId);
+        if (it != callbackMap.end()) {
+            callback = it->second;
+            callbackMap.erase(it);
+        }
+        return callback;
+    }
 }
 
 extern "C" {

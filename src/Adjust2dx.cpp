@@ -126,7 +126,7 @@ void Adjust2dx::verifyPlayStorePurchase(AdjustPlayStorePurchase2dx purchase, voi
 void Adjust2dx::verifyPlayStorePurchase(AdjustPlayStorePurchase2dx purchase, std::function<void(AdjustPurchaseVerificationResult2dx)> callback) {
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
-    AdjustProxy2dxInternal::verifyPlayStorePurchaseCallbackMap[callbackId] = callback;
+    AdjustProxy2dxInternal::storeCallback(AdjustProxy2dxInternal::verifyPlayStorePurchaseCallbackMap, callbackId, callback);
 
     cocos2d::JniMethodInfo jmiVerifyPlayStorePurchase;
     if (!cocos2d::JniHelper::getStaticMethodInfo(jmiVerifyPlayStorePurchase, "com/adjust/sdk/Adjust", "verifyPlayStorePurchase", "(Lcom/adjust/sdk/AdjustPlayStorePurchase;Lcom/adjust/sdk/OnPurchaseVerificationFinishedListener;)V")) {
@@ -168,7 +168,7 @@ void Adjust2dx::verifyAndTrackPlayStorePurchase(AdjustEvent2dx event, void (*cal
 void Adjust2dx::verifyAndTrackPlayStorePurchase(AdjustEvent2dx event, std::function<void(AdjustPurchaseVerificationResult2dx)> callback) {
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
-    AdjustProxy2dxInternal::verifyAndTrackPlayStorePurchaseCallbackMap[callbackId] = callback;
+    AdjustProxy2dxInternal::storeCallback(AdjustProxy2dxInternal::verifyAndTrackPlayStorePurchaseCallbackMap, callbackId, callback);
 
     cocos2d::JniMethodInfo jmiVerifyAndTrackPlayStorePurchase;
     if (!cocos2d::JniHelper::getStaticMethodInfo(jmiVerifyAndTrackPlayStorePurchase, "com/adjust/sdk/Adjust", "verifyAndTrackPlayStorePurchase", "(Lcom/adjust/sdk/AdjustEvent;Lcom/adjust/sdk/OnPurchaseVerificationFinishedListener;)V")) {
@@ -243,7 +243,7 @@ void Adjust2dx::isEnabled(void(*callback)(bool isEnabled)) {
 void Adjust2dx::isEnabled(std::function<void(bool)> callback) {
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
-    AdjustProxy2dxInternal::isEnabledCallbackMap[callbackId] = callback;
+    AdjustProxy2dxInternal::storeCallback(AdjustProxy2dxInternal::isEnabledCallbackMap, callbackId, callback);
 
     cocos2d::JniMethodInfo jmiIsEnabled;
     if (!cocos2d::JniHelper::getStaticMethodInfo(jmiIsEnabled, "com/adjust/sdk/Adjust", "isEnabled", "(Landroid/content/Context;Lcom/adjust/sdk/OnIsEnabledListener;)V")) {
@@ -496,7 +496,7 @@ void Adjust2dx::getAdid(std::function<void(std::string)> callback) {
     ADJAdjust2dx::getAdid(callback);
 #elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
-    AdjustProxy2dxInternal::adidCallbackMap[callbackId] = callback;
+    AdjustProxy2dxInternal::storeCallback(AdjustProxy2dxInternal::adidCallbackMap, callbackId, callback);
 
     cocos2d::JniMethodInfo jmiGetAdid;
     if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetAdid, "com/adjust/sdk/Adjust", "getAdid", "(Lcom/adjust/sdk/OnAdidReadListener;)V")) {
@@ -551,7 +551,7 @@ void Adjust2dx::getAdidWithTimeout(int timeoutInMilliseconds, std::function<void
     ADJAdjust2dx::getAdidWithTimeout(timeoutInMilliseconds, callback);
 #elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
-    AdjustProxy2dxInternal::adidCallbackMap[callbackId] = callback;
+    AdjustProxy2dxInternal::storeCallback(AdjustProxy2dxInternal::adidCallbackMap, callbackId, callback);
 
     cocos2d::JniMethodInfo jmiGetAdidWithTimeout;
     if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetAdidWithTimeout, "com/adjust/sdk/Adjust", "getAdidWithTimeout", "(Landroid/content/Context;JLcom/adjust/sdk/OnAdidReadListener;)V")) {
@@ -609,7 +609,7 @@ void Adjust2dx::getSdkVersion(std::function<void(std::string)> callback) {
     ADJAdjust2dx::getSdkVersion(callback, AdjustSdkPrefix2dx);
 #elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
-    AdjustProxy2dxInternal::sdkVersionCallbackMap[callbackId] = callback;
+    AdjustProxy2dxInternal::storeCallback(AdjustProxy2dxInternal::sdkVersionCallbackMap, callbackId, callback);
 
     cocos2d::JniMethodInfo jmiGetSdkVersion;
     if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetSdkVersion, "com/adjust/sdk/Adjust", "getSdkVersion", "(Lcom/adjust/sdk/OnSdkVersionReadListener;)V")) {
@@ -660,7 +660,7 @@ void Adjust2dx::getAttribution(std::function<void(AdjustAttribution2dx)> callbac
     ADJAdjust2dx::getAttribution(callback);
 #elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
-    AdjustProxy2dxInternal::attributionReadCallbackMap[callbackId] = callback;
+    AdjustProxy2dxInternal::storeCallback(AdjustProxy2dxInternal::attributionReadCallbackMap, callbackId, callback);
 
     cocos2d::JniMethodInfo jmiGetAttributionReadCallback;
     if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetAttributionReadCallback, "com/adjust/sdk/Adjust", "getAttribution", "(Lcom/adjust/sdk/OnAttributionReadListener;)V")) {
@@ -715,7 +715,7 @@ void Adjust2dx::getAttributionWithTimeout(int timeoutInMilliseconds, std::functi
     ADJAdjust2dx::getAttributionWithTimeout(timeoutInMilliseconds, callback);
 #elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
-    AdjustProxy2dxInternal::attributionReadCallbackMap[callbackId] = callback;
+    AdjustProxy2dxInternal::storeCallback(AdjustProxy2dxInternal::attributionReadCallbackMap, callbackId, callback);
 
     cocos2d::JniMethodInfo jmiGetAttributionWithTimeout;
     if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetAttributionWithTimeout, "com/adjust/sdk/Adjust", "getAttributionWithTimeout", "(Landroid/content/Context;JLcom/adjust/sdk/OnAttributionReadListener;)V")) {
@@ -748,7 +748,7 @@ void Adjust2dx::getThirdPartySharingSettingsWithTimeout(int timeoutInMillisecond
     ADJAdjust2dx::getThirdPartySharingSettingsWithTimeout(timeoutInMilliseconds, callback);
 #elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
-    AdjustProxy2dxInternal::thirdPartySharingSettingsCallbackMap[callbackId] = callback;
+    AdjustProxy2dxInternal::storeCallback(AdjustProxy2dxInternal::thirdPartySharingSettingsCallbackMap, callbackId, callback);
 
     cocos2d::JniMethodInfo jmiGetThirdPartySharingSettings;
     if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetThirdPartySharingSettings, "com/adjust/sdk/Adjust", "getThirdPartySharingSettingsWithTimeout", "(Landroid/content/Context;JLcom/adjust/sdk/OnThirdPartySharingSettingsReadListener;)V")) {
@@ -819,7 +819,7 @@ void Adjust2dx::processAndResolveDeeplink(AdjustDeeplink2dx deeplink, std::funct
     ADJAdjust2dx::processAndResolveDeeplink(deeplink.getDeeplink(), resolvedLinkCallback);
 #elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
-    AdjustProxy2dxInternal::resolvedLinkCallbackMap[callbackId] = resolvedLinkCallback;
+    AdjustProxy2dxInternal::storeCallback(AdjustProxy2dxInternal::resolvedLinkCallbackMap, callbackId, resolvedLinkCallback);
     
     cocos2d::JniMethodInfo jmiProcessAndResolveDeeplink;
     if (!cocos2d::JniHelper::getStaticMethodInfo(jmiProcessAndResolveDeeplink, "com/adjust/sdk/Adjust", "processAndResolveDeeplink", "(Lcom/adjust/sdk/AdjustDeeplink;Landroid/content/Context;Lcom/adjust/sdk/OnDeeplinkResolvedListener;)V")) {
@@ -878,7 +878,7 @@ void Adjust2dx::getLastDeeplink(std::function<void(std::string)> callback) {
     ADJAdjust2dx::getLastDeeplink(callback);
 #elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
-    AdjustProxy2dxInternal::lastDeeplinkCallbackMap[callbackId] = callback;
+    AdjustProxy2dxInternal::storeCallback(AdjustProxy2dxInternal::lastDeeplinkCallbackMap, callbackId, callback);
 
     cocos2d::JniMethodInfo jmiGetLastDeeplinkCallback;
     if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetLastDeeplinkCallback, "com/adjust/sdk/Adjust", "getLastDeeplink", "(Landroid/content/Context;Lcom/adjust/sdk/OnLastDeeplinkReadListener;)V")) {
@@ -991,7 +991,7 @@ void Adjust2dx::getGoogleAdId(void (*callback)(std::string googleAdId)) {
 void Adjust2dx::getGoogleAdId(std::function<void(std::string)> callback) {
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
-    AdjustProxy2dxInternal::googleAdIdCallbackMap[callbackId] = callback;
+    AdjustProxy2dxInternal::storeCallback(AdjustProxy2dxInternal::googleAdIdCallbackMap, callbackId, callback);
 
     cocos2d::JniMethodInfo jmiGetAdid;
     if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetAdid, "com/adjust/sdk/Adjust", "getGoogleAdId", "(Landroid/content/Context;Lcom/adjust/sdk/OnGoogleAdIdReadListener;)V")) {
@@ -1057,7 +1057,7 @@ void Adjust2dx::getAmazonAdId(void (*callback)(std::string amazonAdId)) {
 void Adjust2dx::getAmazonAdId(std::function<void(std::string)> callback) {
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
-    AdjustProxy2dxInternal::amazonAdIdCallbackMap[callbackId] = callback;
+    AdjustProxy2dxInternal::storeCallback(AdjustProxy2dxInternal::amazonAdIdCallbackMap, callbackId, callback);
 
     cocos2d::JniMethodInfo jmiGetAdid;
     if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetAdid, "com/adjust/sdk/Adjust", "getAmazonAdId", "(Landroid/content/Context;Lcom/adjust/sdk/OnAmazonAdIdReadListener;)V")) {
