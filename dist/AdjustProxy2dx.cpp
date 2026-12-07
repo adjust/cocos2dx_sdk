@@ -13,6 +13,7 @@
 // Callback map definitions
 namespace AdjustProxy2dxInternal {
     std::atomic<int64_t> callbackIdCounter(1);
+    std::mutex callbackMutex;
     std::map<int64_t, std::function<void(bool)>> isEnabledCallbackMap;
     std::map<int64_t, std::function<void(std::string)>> adidCallbackMap;
     std::map<int64_t, std::function<void(std::string)>> sdkVersionCallbackMap;
@@ -23,12 +24,14 @@ namespace AdjustProxy2dxInternal {
     std::map<int64_t, std::function<void(std::string)>> amazonAdIdCallbackMap;
     std::map<int64_t, std::function<void(AdjustPurchaseVerificationResult2dx)>> verifyPlayStorePurchaseCallbackMap;
     std::map<int64_t, std::function<void(AdjustPurchaseVerificationResult2dx)>> verifyAndTrackPlayStorePurchaseCallbackMap;
+    std::map<int64_t, std::function<void(AdjustThirdPartySharingResult2dx)>> thirdPartySharingSettingsCallbackMap;
     
     int64_t getNextCallbackId() {
         return callbackIdCounter.fetch_add(1);
     }
     
     void removeCallback(int64_t callbackId, int callbackType) {
+        std::lock_guard<std::mutex> lock(callbackMutex);
         switch (callbackType) {
             case CALLBACK_TYPE_IS_ENABLED:
                 isEnabledCallbackMap.erase(callbackId);
@@ -59,6 +62,9 @@ namespace AdjustProxy2dxInternal {
                 break;
             case CALLBACK_TYPE_VERIFY_AND_TRACK_PLAY_STORE_PURCHASE:
                 verifyAndTrackPlayStorePurchaseCallbackMap.erase(callbackId);
+                break;
+            case CALLBACK_TYPE_THIRD_PARTY_SHARING_SETTINGS:
+                thirdPartySharingSettingsCallbackMap.erase(callbackId);
                 break;
         }
     }
@@ -647,16 +653,71 @@ JNIEXPORT bool JNICALL Java_com_adjust_sdk_Adjust2dxDeferredDeeplinkCallback_def
     return deferredDeeplinkCallbackMethod(deeplink);
 }
 
+JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxRemoteTriggerCallback_remoteTriggerReceived
+(JNIEnv *env, jobject obj, jstring jLabel, jstring jPayload) {
+    if (NULL == remoteTriggerCallbackMethod) {
+        return;
+    }
+
+    std::string label = "";
+    if (NULL != jLabel) {
+        const char *labelCStr = env->GetStringUTFChars(jLabel, NULL);
+        label = std::string(labelCStr);
+        env->ReleaseStringUTFChars(jLabel, labelCStr);
+    }
+    std::string payload = "{}";
+    if (NULL != jPayload) {
+        const char *payloadCStr = env->GetStringUTFChars(jPayload, NULL);
+        payload = std::string(payloadCStr);
+        env->ReleaseStringUTFChars(jPayload, payloadCStr);
+    }
+
+    AdjustRemoteTrigger2dx remoteTrigger = AdjustRemoteTrigger2dx(label, payload);
+    remoteTriggerCallbackMethod(remoteTrigger);
+}
+
+JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxThirdPartySharingSettingsChangedCallback_thirdPartySharingSettingsChanged
+(JNIEnv *env, jobject obj, jstring jThirdPartySharingSettingsJson) {
+    if (NULL == thirdPartySharingSettingsChangedCallbackMethod) {
+        return;
+    }
+
+    std::string thirdPartySharingSettingsJson = "";
+    if (NULL != jThirdPartySharingSettingsJson) {
+        const char *jsonCStr = env->GetStringUTFChars(jThirdPartySharingSettingsJson, NULL);
+        thirdPartySharingSettingsJson = std::string(jsonCStr);
+        env->ReleaseStringUTFChars(jThirdPartySharingSettingsJson, jsonCStr);
+    }
+
+    AdjustThirdPartySharingResult2dx thirdPartySharingResult = AdjustThirdPartySharingResult2dx(thirdPartySharingSettingsJson);
+    thirdPartySharingSettingsChangedCallbackMethod(thirdPartySharingResult);
+}
+
+JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxThirdPartySharingSettingsCallback_thirdPartySharingSettingsReadWithId
+(JNIEnv *env, jobject obj, jstring jThirdPartySharingSettingsJson, jlong jCallbackId) {
+    int64_t callbackId = (int64_t)jCallbackId;
+    auto callback = AdjustProxy2dxInternal::takeCallback(AdjustProxy2dxInternal::thirdPartySharingSettingsCallbackMap, callbackId);
+    if (!callback) {
+        return;
+    }
+
+    std::string thirdPartySharingSettingsJson = "";
+    if (NULL != jThirdPartySharingSettingsJson) {
+        const char *jsonCStr = env->GetStringUTFChars(jThirdPartySharingSettingsJson, NULL);
+        thirdPartySharingSettingsJson = std::string(jsonCStr);
+        env->ReleaseStringUTFChars(jThirdPartySharingSettingsJson, jsonCStr);
+    }
+
+    callback(AdjustThirdPartySharingResult2dx(thirdPartySharingSettingsJson));
+}
+
 JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxIsEnabledCallback_isEnabledRead
 (JNIEnv *env, jobject obj, jboolean jIsEnabled) {
     if (NULL == isEnabledCallbackMethod) {
         return;
     }
-    if (NULL == jIsEnabled) {
-        return;
-    }
 
-    isEnabledCallbackMethod(jIsEnabled);
+    isEnabledCallbackMethod(JNI_TRUE == jIsEnabled);
 }
 
 JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxGoogleAdIdCallback_googleAdIdRead
@@ -988,79 +1049,70 @@ JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxVerifyAndTrackPlayStorePurch
 // New JNI callback functions with callback IDs for std::function support
 JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxIsEnabledCallback_isEnabledReadWithId
 (JNIEnv *env, jobject obj, jboolean jIsEnabled, jlong jCallbackId) {
-    if (NULL == jIsEnabled) {
-        return;
-    }
-    
     int64_t callbackId = (int64_t)jCallbackId;
-    auto it = AdjustProxy2dxInternal::isEnabledCallbackMap.find(callbackId);
-    if (it != AdjustProxy2dxInternal::isEnabledCallbackMap.end()) {
-        it->second(jIsEnabled);
-        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_IS_ENABLED);
+    auto callback = AdjustProxy2dxInternal::takeCallback(AdjustProxy2dxInternal::isEnabledCallbackMap, callbackId);
+    if (callback) {
+        callback(JNI_TRUE == jIsEnabled);
     }
 }
 
 JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxGoogleAdIdCallback_googleAdIdReadWithId
 (JNIEnv *env, jobject obj, jstring jGoogleAdId, jlong jCallbackId) {
     int64_t callbackId = (int64_t)jCallbackId;
-    auto it = AdjustProxy2dxInternal::googleAdIdCallbackMap.find(callbackId);
-    if (it != AdjustProxy2dxInternal::googleAdIdCallbackMap.end()) {
+    auto callback = AdjustProxy2dxInternal::takeCallback(AdjustProxy2dxInternal::googleAdIdCallbackMap, callbackId);
+    if (callback) {
         std::string googleAdId = "";
         if (NULL != jGoogleAdId) {
             const char *googleAdIdCStr = env->GetStringUTFChars(jGoogleAdId, NULL);
             googleAdId = std::string(googleAdIdCStr);
             env->ReleaseStringUTFChars(jGoogleAdId, googleAdIdCStr);
         }
-        it->second(googleAdId);
-        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_GOOGLE_AD_ID);
+        callback(googleAdId);
     }
 }
 
 JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxAmazonAdIdCallback_amazonAdIdReadWithId
 (JNIEnv *env, jobject obj, jstring jAmazonAdId, jlong jCallbackId) {
     int64_t callbackId = (int64_t)jCallbackId;
-    auto it = AdjustProxy2dxInternal::amazonAdIdCallbackMap.find(callbackId);
-    if (it != AdjustProxy2dxInternal::amazonAdIdCallbackMap.end()) {
+    auto callback = AdjustProxy2dxInternal::takeCallback(AdjustProxy2dxInternal::amazonAdIdCallbackMap, callbackId);
+    if (callback) {
         std::string amazonAdId = "";
         if (NULL != jAmazonAdId) {
             const char *amazonAdIdCStr = env->GetStringUTFChars(jAmazonAdId, NULL);
             amazonAdId = std::string(amazonAdIdCStr);
             env->ReleaseStringUTFChars(jAmazonAdId, amazonAdIdCStr);
         }
-        it->second(amazonAdId);
-        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_AMAZON_AD_ID);
+        callback(amazonAdId);
     }
 }
 
 JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxAdidCallback_adidReadWithId
 (JNIEnv *env, jobject obj, jstring jAdid, jlong jCallbackId) {
     int64_t callbackId = (int64_t)jCallbackId;
-    auto it = AdjustProxy2dxInternal::adidCallbackMap.find(callbackId);
-    if (it != AdjustProxy2dxInternal::adidCallbackMap.end()) {
+    auto callback = AdjustProxy2dxInternal::takeCallback(AdjustProxy2dxInternal::adidCallbackMap, callbackId);
+    if (callback) {
         std::string adid = "";
         if (NULL != jAdid) {
             const char *adidCStr = env->GetStringUTFChars(jAdid, NULL);
             adid = std::string(adidCStr);
             env->ReleaseStringUTFChars(jAdid, adidCStr);
         }
-        it->second(adid);
-        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_ADID);
+        callback(adid);
     }
 }
 
 JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxAttributionReadCallback_attributionReadWithId
 (JNIEnv *env, jobject obj, jobject attributionObject, jlong jCallbackId) {
     int64_t callbackId = (int64_t)jCallbackId;
-    auto it = AdjustProxy2dxInternal::attributionReadCallbackMap.find(callbackId);
-    if (it == AdjustProxy2dxInternal::attributionReadCallbackMap.end()) {
+    auto callback = AdjustProxy2dxInternal::takeCallback(AdjustProxy2dxInternal::attributionReadCallbackMap, callbackId);
+    if (!callback) {
         return;
     }
     
     // Handle timeout case (null attribution)
     if (NULL == attributionObject) {
         AdjustAttribution2dx emptyAttribution = AdjustAttribution2dx("", "", "", "", "", "", "", "", -1, "", "", "");
-        it->second(emptyAttribution);
-        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_ATTRIBUTION_READ);
+        callback(emptyAttribution);
         return;
     }
     
@@ -1225,63 +1277,59 @@ JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxAttributionReadCallback_attr
         fbInstallReferrer,
         jsonResponse);
     
-    it->second(attribution);
-    AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_ATTRIBUTION_READ);
+    callback(attribution);
 }
 
 JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxLastDeeplinkCallback_lastDeeplinkReadWithId
 (JNIEnv *env, jobject obj, jstring jLastDeeplink, jlong jCallbackId) {
     int64_t callbackId = (int64_t)jCallbackId;
-    auto it = AdjustProxy2dxInternal::lastDeeplinkCallbackMap.find(callbackId);
-    if (it != AdjustProxy2dxInternal::lastDeeplinkCallbackMap.end()) {
+    auto callback = AdjustProxy2dxInternal::takeCallback(AdjustProxy2dxInternal::lastDeeplinkCallbackMap, callbackId);
+    if (callback) {
         std::string lastDeeplink = "";
         if (NULL != jLastDeeplink) {
             const char *lastDeeplinkCStr = env->GetStringUTFChars(jLastDeeplink, NULL);
             lastDeeplink = std::string(lastDeeplinkCStr);
             env->ReleaseStringUTFChars(jLastDeeplink, lastDeeplinkCStr);
         }
-        it->second(lastDeeplink);
-        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_LAST_DEEPLINK);
+        callback(lastDeeplink);
     }
 }
 
 JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxSdkVersionCallback_sdkVersionReadWithId
 (JNIEnv *env, jobject obj, jstring jSdkVersion, jlong jCallbackId) {
     int64_t callbackId = (int64_t)jCallbackId;
-    auto it = AdjustProxy2dxInternal::sdkVersionCallbackMap.find(callbackId);
-    if (it != AdjustProxy2dxInternal::sdkVersionCallbackMap.end()) {
+    auto callback = AdjustProxy2dxInternal::takeCallback(AdjustProxy2dxInternal::sdkVersionCallbackMap, callbackId);
+    if (callback) {
         std::string sdkVersion = "";
         if (NULL != jSdkVersion) {
             const char *sdkVersionCStr = env->GetStringUTFChars(jSdkVersion, NULL);
             sdkVersion = std::string(sdkVersionCStr);
             env->ReleaseStringUTFChars(jSdkVersion, sdkVersionCStr);
         }
-        it->second(sdkVersion);
-        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_SDK_VERSION);
+        callback(sdkVersion);
     }
 }
 
 JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxResolvedLinkCallback_deeplinkResolvedWithId
 (JNIEnv *env, jobject obj, jstring jResolvedLink, jlong jCallbackId) {
     int64_t callbackId = (int64_t)jCallbackId;
-    auto it = AdjustProxy2dxInternal::resolvedLinkCallbackMap.find(callbackId);
-    if (it != AdjustProxy2dxInternal::resolvedLinkCallbackMap.end()) {
+    auto callback = AdjustProxy2dxInternal::takeCallback(AdjustProxy2dxInternal::resolvedLinkCallbackMap, callbackId);
+    if (callback) {
         std::string resolvedLink = "";
         if (NULL != jResolvedLink) {
             const char *resolvedLinkCStr = env->GetStringUTFChars(jResolvedLink, NULL);
             resolvedLink = std::string(resolvedLinkCStr);
             env->ReleaseStringUTFChars(jResolvedLink, resolvedLinkCStr);
         }
-        it->second(resolvedLink);
-        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_RESOLVED_LINK);
+        callback(resolvedLink);
     }
 }
 
 JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxVerifyPlayStorePurchaseCallback_verificationResultWithId
 (JNIEnv *env, jobject obj, jstring jVerificationStatus, int code, jstring jMessage, jlong jCallbackId) {
     int64_t callbackId = (int64_t)jCallbackId;
-    auto it = AdjustProxy2dxInternal::verifyPlayStorePurchaseCallbackMap.find(callbackId);
-    if (it != AdjustProxy2dxInternal::verifyPlayStorePurchaseCallbackMap.end()) {
+    auto callback = AdjustProxy2dxInternal::takeCallback(AdjustProxy2dxInternal::verifyPlayStorePurchaseCallbackMap, callbackId);
+    if (callback) {
         std::string verificationStatus = "";
         std::string message = "";
         
@@ -1301,16 +1349,15 @@ JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxVerifyPlayStorePurchaseCallb
             verificationStatus,
             message,
             code);
-        it->second(verificationResult);
-        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_VERIFY_PLAY_STORE_PURCHASE);
+        callback(verificationResult);
     }
 }
 
 JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxVerifyAndTrackPlayStorePurchaseCallback_verificationResultWithId
 (JNIEnv *env, jobject obj, jstring jVerificationStatus, int code, jstring jMessage, jlong jCallbackId) {
     int64_t callbackId = (int64_t)jCallbackId;
-    auto it = AdjustProxy2dxInternal::verifyAndTrackPlayStorePurchaseCallbackMap.find(callbackId);
-    if (it != AdjustProxy2dxInternal::verifyAndTrackPlayStorePurchaseCallbackMap.end()) {
+    auto callback = AdjustProxy2dxInternal::takeCallback(AdjustProxy2dxInternal::verifyAndTrackPlayStorePurchaseCallbackMap, callbackId);
+    if (callback) {
         std::string verificationStatus = "";
         std::string message = "";
         
@@ -1330,8 +1377,7 @@ JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxVerifyAndTrackPlayStorePurch
             verificationStatus,
             message,
             code);
-        it->second(verificationResult);
-        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_VERIFY_AND_TRACK_PLAY_STORE_PURCHASE);
+        callback(verificationResult);
     }
 }
 
@@ -1374,6 +1420,18 @@ void setSessionTrackingSucceededCallbackMethod(void (*callback)(AdjustSessionSuc
 void setDeferredDeeplinkCallbackMethod(bool (*callback)(std::string deeplink)) {
     if (NULL == deferredDeeplinkCallbackMethod) {
         deferredDeeplinkCallbackMethod = callback;
+    }
+}
+
+void setRemoteTriggerCallbackMethod(void (*callback)(AdjustRemoteTrigger2dx remoteTrigger)) {
+    if (NULL == remoteTriggerCallbackMethod) {
+        remoteTriggerCallbackMethod = callback;
+    }
+}
+
+void setThirdPartySharingSettingsChangedCallbackMethod(void (*callback)(AdjustThirdPartySharingResult2dx thirdPartySharingResult)) {
+    if (NULL == thirdPartySharingSettingsChangedCallbackMethod) {
+        thirdPartySharingSettingsChangedCallbackMethod = callback;
     }
 }
 

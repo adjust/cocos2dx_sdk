@@ -30,6 +30,8 @@
 #include "Adjust/AdjustDeeplink2dx.h"
 #include "Adjust/AdjustPurchaseVerificationResult2dx.h"
 #include "Adjust/AdjustStoreInfo2dx.h"
+#include "Adjust/AdjustRemoteTrigger2dx.h"
+#include "Adjust/AdjustThirdPartySharingResult2dx.h"
 #include "Adjust/test/TestLib2dx.h"
 #include "Adjust/test/TestConnectionOptions2dx.h"
 
@@ -70,6 +72,7 @@ private:
     void attributionGetter();
     void adidGetter();
     void adidGetterWithTimeout();
+    void tpsSettingsGetter();
     void attributionGetterWithTimeout();
     void idfaGetter();
     void idfvGetter();

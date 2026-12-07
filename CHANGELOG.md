@@ -1,3 +1,24 @@
+### Version 5.8.0 (7th December 2026)
+#### Added
+- Added support for remote trigger callbacks. You can now receive remote trigger updates by calling `setRemoteTriggerCallback` on your `AdjustConfig2dx` instance. Remote trigger payload is exposed as a JSON string in `getPayload`.
+- Added `getThirdPartySharingSettingsWithTimeout` method to the `Adjust2dx` API and `setThirdPartySharingSettingsChangedCallback` method to `AdjustConfig2dx` for reading the current third-party-sharing settings from the Adjust backend and receiving updates when they change.
+- Added `disableDeviceIdsReading` method to `AdjustConfig2dx` as an umbrella method alternative to invoking individual device ID disabling methods.
+- Added support for Samsung MAPS (Mobile Application Preload System).
+- Added support for sending parameters that identify preinstalled Android system apps.
+
+#### Changed
+- Updated the Adjust Signature library version to 5.8.0.
+
+#### Fixed
+- Fixed an issue on Android where callbacks of getter methods called in quick succession could get lost.
+- Fixed an issue on Android where the `isEnabled` callback was not invoked when the SDK was disabled.
+
+#### Native SDKs
+- [iOS@v5.8.2][ios_sdk_v5.8.2]
+- [Android@v5.8.1][android_sdk_v5.8.1]
+
+---
+
 ### Version 5.5.0 (8th December 2025)
 #### Added
 - Added `getAdidWithTimeout` to the `Adjust2dx` API to retrieve the ADID with a specified timeout. If the value is not obtained in time, an empty string is returned.
@@ -522,6 +543,7 @@ In case you were using beta version of the SDK v5, please switch to the official
 [ios_sdk_v5.4.3]: https://github.com/adjust/ios_sdk/tree/v5.4.3
 [ios_sdk_v5.4.5]: https://github.com/adjust/ios_sdk/tree/v5.4.5
 [ios_sdk_v5.5.0]: https://github.com/adjust/ios_sdk/tree/v5.5.0
+[ios_sdk_v5.8.2]: https://github.com/adjust/ios_sdk/tree/v5.8.2
 
 [android_sdk_v4.0.8]: https://github.com/adjust/android_sdk/tree/v4.0.8
 [android_sdk_v4.1.0]: https://github.com/adjust/android_sdk/tree/v4.1.0
@@ -552,5 +574,6 @@ In case you were using beta version of the SDK v5, please switch to the official
 [android_sdk_v5.4.2]: https://github.com/adjust/android_sdk/tree/v5.4.2
 [android_sdk_v5.4.4]: https://github.com/adjust/android_sdk/tree/v5.4.4
 [android_sdk_v5.5.0]: https://github.com/adjust/android_sdk/tree/v5.5.0
+[android_sdk_v5.8.1]: https://github.com/adjust/android_sdk/tree/v5.8.1
 
 [windows_sdk_v4.0.3]: https://github.com/adjust/windows_sdk/tree/v4.0.3

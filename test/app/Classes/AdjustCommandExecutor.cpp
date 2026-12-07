@@ -81,6 +81,8 @@ void AdjustCommandExecutor::executeCommand(Command *command) {
         this->adidGetter();
     } else if (command->methodName == "adidGetterWithTimeout") {
         this->adidGetterWithTimeout();
+    } else if (command->methodName == "tpsSettingsGetter") {
+        this->tpsSettingsGetter();
     } else if (command->methodName == "attributionGetterWithTimeout") {
         this->attributionGetterWithTimeout();
     } else if (command->methodName == "idfaGetter") {
@@ -339,6 +341,22 @@ void AdjustCommandExecutor::config() {
         }
     }
 
+    if (this->command->containsParameter("deviceIdsReadingEnabled")) {
+        std::string deviceIdsReadingEnabledString = command->getFirstParameterValue("deviceIdsReadingEnabled");
+        bool deviceIdsReadingEnabled = (deviceIdsReadingEnabledString == "true");
+        if (! deviceIdsReadingEnabled) {
+            adjustConfig->disableDeviceIdsReading();
+        }
+    }
+
+    if (this->command->containsParameter("fbIdReadingEnabled")) {
+        std::string fbIdReadingEnabledString = command->getFirstParameterValue("fbIdReadingEnabled");
+        bool fbIdReadingEnabled = (fbIdReadingEnabledString == "true");
+        if (! fbIdReadingEnabled) {
+            adjustConfig->disableFbIdReading();
+        }
+    }
+
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     if (this->command->containsParameter("allowAppSetIdReading")) {
         std::string allowAppSetIdReadingString = command->getFirstParameterValue("allowAppSetIdReading");
@@ -353,6 +371,38 @@ void AdjustCommandExecutor::config() {
         bool appSetIdReadingEnabled = (appSetIdReadingEnabledString == "true");
         if (! appSetIdReadingEnabled) {
             adjustConfig->disableAppSetIdReading();
+        }
+    }
+
+    if (this->command->containsParameter("googleAdIdReadingEnabled")) {
+        std::string googleAdIdReadingEnabledString = command->getFirstParameterValue("googleAdIdReadingEnabled");
+        bool googleAdIdReadingEnabled = (googleAdIdReadingEnabledString == "true");
+        if (! googleAdIdReadingEnabled) {
+            adjustConfig->disableGoogleAdIdReading();
+        }
+    }
+
+    if (this->command->containsParameter("androidIdReadingEnabled")) {
+        std::string androidIdReadingEnabledString = command->getFirstParameterValue("androidIdReadingEnabled");
+        bool androidIdReadingEnabled = (androidIdReadingEnabledString == "true");
+        if (! androidIdReadingEnabled) {
+            adjustConfig->disableAndroidIdReading();
+        }
+    }
+
+    if (this->command->containsParameter("fireAdIdReadingEnabled")) {
+        std::string fireAdIdReadingEnabledString = command->getFirstParameterValue("fireAdIdReadingEnabled");
+        bool fireAdIdReadingEnabled = (fireAdIdReadingEnabledString == "true");
+        if (! fireAdIdReadingEnabled) {
+            adjustConfig->disableFireAdIdReading();
+        }
+    }
+
+    if (this->command->containsParameter("deviceIdsFromPluginsReadingEnabled")) {
+        std::string deviceIdsFromPluginsReadingEnabledString = command->getFirstParameterValue("deviceIdsFromPluginsReadingEnabled");
+        bool deviceIdsFromPluginsReadingEnabled = (deviceIdsFromPluginsReadingEnabledString == "true");
+        if (! deviceIdsFromPluginsReadingEnabled) {
+            adjustConfig->disableDeviceIdsFromPluginsReading();
         }
     }
 #endif
@@ -519,6 +569,23 @@ void AdjustCommandExecutor::config() {
             TestLib2dx::addInfoToSend("deeplink", deeplink);
             TestLib2dx::sendInfoToServer(localBasePath);
             return openDeeplink;
+        });
+    }
+
+    if (this->command->containsParameter("remoteTriggerCallback")) {
+        localBasePath = this->basePath;
+        adjustConfig->setRemoteTriggerCallback([](AdjustRemoteTrigger2dx remoteTrigger) {
+            TestLib2dx::addInfoToSend("label", remoteTrigger.getLabel());
+            TestLib2dx::addInfoToSend("payload", remoteTrigger.getPayload());
+            TestLib2dx::sendInfoToServer(localBasePath);
+        });
+    }
+
+    if (this->command->containsParameter("thirdPartySharingSettingsChangedCallbackSendAll")) {
+        localBasePath = this->basePath;
+        adjustConfig->setThirdPartySharingSettingsChangedCallback([](AdjustThirdPartySharingResult2dx thirdPartySharingResult) {
+            TestLib2dx::addInfoToSend("third_party_sharing_settings", thirdPartySharingResult.getThirdPartySharingSettingsJson());
+            TestLib2dx::sendInfoToServer(localBasePath);
         });
     }
 }
@@ -1062,6 +1129,32 @@ void AdjustCommandExecutor::adidGetterWithTimeout() {
 #endif
         } else {
             TestLib2dx::addInfoToSend("adid", adid);
+        }
+        if (!testCallbackId.empty()) {
+            TestLib2dx::addInfoToSend("test_callback_id", testCallbackId);
+        }
+        TestLib2dx::sendInfoToServer(localExtraPath);
+    });
+}
+
+void AdjustCommandExecutor::tpsSettingsGetter() {
+    std::string timeoutStr = command->getFirstParameterValue("timeout");
+    int timeout = std::stoi(timeoutStr);
+    std::string testCallbackId = "";
+    if (this->command->containsParameter("testCallbackId")) {
+        testCallbackId = command->getFirstParameterValue("testCallbackId");
+    }
+    std::string localExtraPath = this->basePath;
+    Adjust2dx::getThirdPartySharingSettingsWithTimeout(timeout, [this, testCallbackId, localExtraPath](AdjustThirdPartySharingResult2dx thirdPartySharingResult) {
+        std::string thirdPartySharingSettingsJson = thirdPartySharingResult.getThirdPartySharingSettingsJson();
+        if (thirdPartySharingSettingsJson.empty()) {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
+            TestLib2dx::addInfoToSend("third_party_sharing", "nil");
+#elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+            TestLib2dx::addInfoToSend("third_party_sharing", "null");
+#endif
+        } else {
+            TestLib2dx::addInfoToSend("third_party_sharing", thirdPartySharingSettingsJson);
         }
         if (!testCallbackId.empty()) {
             TestLib2dx::addInfoToSend("test_callback_id", testCallbackId);

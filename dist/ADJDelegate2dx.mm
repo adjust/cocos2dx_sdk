@@ -22,13 +22,17 @@ static ADJDelegate2dx *defaultInstance = nil;
                   swizzleSessionFailureCallback:(BOOL)swizzleSessionFailureCallback
                 swizzleDeferredDeeplinkCallback:(BOOL)swizzleDeferredDeeplinkCallback
                      swizzleSkanUpdatedCallback:(BOOL)swizzleSkanUpdatedCallback
+                   swizzleRemoteTriggerCallback:(BOOL)swizzleRemoteTriggerCallback
+swizzleThirdPartySharingSettingsChangedCallback:(BOOL)swizzleThirdPartySharingSettingsChangedCallback
                           attributionCallbackId:(void (*)(AdjustAttribution2dx attribution))attributionCallbackId
                          eventSuccessCallbackId:(void (*)(AdjustEventSuccess2dx eventSuccess))eventSuccessCallbackId
                          eventFailureCallbackId:(void (*)(AdjustEventFailure2dx eventFailure))eventFailureCallbackId
                        sessionSuccessCallbackId:(void (*)(AdjustSessionSuccess2dx sessionSuccess))sessionSuccessCallbackId
                        sessionFailureCallbackId:(void (*)(AdjustSessionFailure2dx sessionFailure))sessionFailureCallbackId
                      deferredDeeplinkCallbackId:(bool (*)(std::string deeplink))deferredDeeplinkCallbackId
-                          skanUpdatedCallbackId:(void (*)(std::unordered_map<std::string, std::string> data))skanUpdatedCallbackId {
+                          skanUpdatedCallbackId:(void (*)(std::unordered_map<std::string, std::string> data))skanUpdatedCallbackId
+                        remoteTriggerCallbackId:(void (*)(AdjustRemoteTrigger2dx remoteTrigger))remoteTriggerCallbackId
+     thirdPartySharingSettingsChangedCallbackId:(void (*)(AdjustThirdPartySharingResult2dx thirdPartySharingResult))thirdPartySharingSettingsChangedCallbackId {
     dispatch_once(&onceToken, ^{
         defaultInstance = [[ADJDelegate2dx alloc] init];
 
@@ -61,6 +65,14 @@ static ADJDelegate2dx *defaultInstance = nil;
             [defaultInstance swizzleCallbackMethod:@selector(adjustSkanUpdatedWithConversionData:)
                                   swizzledSelector:@selector(adjustSkanUpdatedWithConversionDataWannabe:)];
         }
+        if (swizzleRemoteTriggerCallback) {
+            [defaultInstance swizzleCallbackMethod:@selector(adjustRemoteTriggerReceived:)
+                                  swizzledSelector:@selector(adjustRemoteTriggerReceivedWannabe:)];
+        }
+        if (swizzleThirdPartySharingSettingsChangedCallback) {
+            [defaultInstance swizzleCallbackMethod:@selector(adjustThirdPartySharingSettingsChanged:)
+                                  swizzledSelector:@selector(adjustThirdPartySharingSettingsChangedWannabe:)];
+        }
 
         [defaultInstance setAttributionCallbackMethod:attributionCallbackId];
         [defaultInstance setEventSuccessCallbackMethod:eventSuccessCallbackId];
@@ -69,6 +81,8 @@ static ADJDelegate2dx *defaultInstance = nil;
         [defaultInstance setSessionFailureCallbackMethod:sessionFailureCallbackId];
         [defaultInstance setDeferredDeeplinkCallbackMethod:deferredDeeplinkCallbackId];
         [defaultInstance setSkanUpdatedCallbackMethod:skanUpdatedCallbackId];
+        [defaultInstance setRemoteTriggerCallbackMethod:remoteTriggerCallbackId];
+        [defaultInstance setThirdPartySharingSettingsChangedCallbackMethod:thirdPartySharingSettingsChangedCallbackId];
     });
     
     return defaultInstance;
@@ -356,6 +370,41 @@ static ADJDelegate2dx *defaultInstance = nil;
     }
 
     _skanUpdatedCallbackMethod(cppMap);
+}
+
+- (void)adjustRemoteTriggerReceivedWannabe:(nonnull ADJRemoteTrigger *)remoteTrigger {
+    if (nil == remoteTrigger || NULL == _remoteTriggerCallbackMethod) {
+        return;
+    }
+
+    std::string label = remoteTrigger.label != nil ? std::string([remoteTrigger.label UTF8String]) : std::string();
+    std::string payload = "{}";
+    if (remoteTrigger.payload != nil && [NSJSONSerialization isValidJSONObject:remoteTrigger.payload]) {
+        NSData *payloadData = [NSJSONSerialization dataWithJSONObject:remoteTrigger.payload options:0 error:nil];
+        if (payloadData != nil) {
+            NSString *payloadString = [[NSString alloc] initWithData:payloadData encoding:NSUTF8StringEncoding];
+            if (payloadString != nil) {
+                payload = std::string([payloadString UTF8String]);
+            }
+        }
+    }
+
+    AdjustRemoteTrigger2dx remoteTrigger2dx = AdjustRemoteTrigger2dx(label, payload);
+    _remoteTriggerCallbackMethod(remoteTrigger2dx);
+}
+
+- (void)adjustThirdPartySharingSettingsChangedWannabe:(nullable ADJThirdPartySharingResult *)thirdPartySharingResult {
+    if (NULL == _thirdPartySharingSettingsChangedCallbackMethod) {
+        return;
+    }
+
+    std::string thirdPartySharingSettingsJson;
+    if (thirdPartySharingResult != nil && thirdPartySharingResult.thirdPartySharingSettingsJson != nil) {
+        thirdPartySharingSettingsJson = std::string([thirdPartySharingResult.thirdPartySharingSettingsJson UTF8String]);
+    }
+
+    AdjustThirdPartySharingResult2dx thirdPartySharingResult2dx = AdjustThirdPartySharingResult2dx(thirdPartySharingSettingsJson);
+    _thirdPartySharingSettingsChangedCallbackMethod(thirdPartySharingResult2dx);
 }
 
 - (void)swizzleCallbackMethod:(SEL)originalSelector

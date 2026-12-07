@@ -21,6 +21,7 @@
 #include "ADJAppStorePurchase2dx.h"
 #include "AdjustAttribution2dx.h"
 #include "AdjustPurchaseVerificationResult2dx.h"
+#include "AdjustThirdPartySharingResult2dx.h"
 
 extern const std::string ADJEnvironmentSandbox2dx;
 extern const std::string ADJEnvironmentProduction2dx;
@@ -58,6 +59,7 @@ public:
     static void getAttribution(std::function<void(AdjustAttribution2dx)> callback);
     static void getAttributionWithTimeout(int timeoutInMilliseconds, void(*callback)(AdjustAttribution2dx attribution));
     static void getAttributionWithTimeout(int timeoutInMilliseconds, std::function<void(AdjustAttribution2dx)> callback);
+    static void getThirdPartySharingSettingsWithTimeout(int timeoutInMilliseconds, std::function<void(AdjustThirdPartySharingResult2dx)> callback);
     static void requestAppTrackingAuthorization(void (*callback)(int status));
     static void requestAppTrackingAuthorization(std::function<void(int)> callback);
     static int getAppTrackingAuthorizationStatus();

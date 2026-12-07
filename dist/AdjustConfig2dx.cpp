@@ -12,7 +12,7 @@
 #include "AdjustProxy2dx.h"
 #endif
 
-const std::string AdjustSdkPrefix2dx = "cocos2d-x5.5.0";
+const std::string AdjustSdkPrefix2dx = "cocos2d-x5.8.0";
 
 void AdjustConfig2dx::initConfig(std::string appToken, std::string environment, bool allowSuppressLogLevel) {
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
@@ -180,6 +180,62 @@ void AdjustConfig2dx::disableAppSetIdReading() {
     }
 
     jmiDisableAppSetIdReading.env->CallVoidMethod(config, jmiDisableAppSetIdReading.methodID);
+#endif
+}
+
+void AdjustConfig2dx::disableGoogleAdIdReading() {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+    if (config == NULL) {
+        return;
+    }
+    cocos2d::JniMethodInfo jmiDisableGoogleAdIdReading;
+    if (!cocos2d::JniHelper::getMethodInfo(jmiDisableGoogleAdIdReading, "com/adjust/sdk/AdjustConfig", "disableGoogleAdIdReading", "()V")) {
+        return;
+    }
+
+    jmiDisableGoogleAdIdReading.env->CallVoidMethod(config, jmiDisableGoogleAdIdReading.methodID);
+#endif
+}
+
+void AdjustConfig2dx::disableAndroidIdReading() {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+    if (config == NULL) {
+        return;
+    }
+    cocos2d::JniMethodInfo jmiDisableAndroidIdReading;
+    if (!cocos2d::JniHelper::getMethodInfo(jmiDisableAndroidIdReading, "com/adjust/sdk/AdjustConfig", "disableAndroidIdReading", "()V")) {
+        return;
+    }
+
+    jmiDisableAndroidIdReading.env->CallVoidMethod(config, jmiDisableAndroidIdReading.methodID);
+#endif
+}
+
+void AdjustConfig2dx::disableFireAdIdReading() {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+    if (config == NULL) {
+        return;
+    }
+    cocos2d::JniMethodInfo jmiDisableFireAdIdReading;
+    if (!cocos2d::JniHelper::getMethodInfo(jmiDisableFireAdIdReading, "com/adjust/sdk/AdjustConfig", "disableFireAdIdReading", "()V")) {
+        return;
+    }
+
+    jmiDisableFireAdIdReading.env->CallVoidMethod(config, jmiDisableFireAdIdReading.methodID);
+#endif
+}
+
+void AdjustConfig2dx::disableDeviceIdsFromPluginsReading() {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+    if (config == NULL) {
+        return;
+    }
+    cocos2d::JniMethodInfo jmiDisableDeviceIdsFromPluginsReading;
+    if (!cocos2d::JniHelper::getMethodInfo(jmiDisableDeviceIdsFromPluginsReading, "com/adjust/sdk/AdjustConfig", "disableDeviceIdsFromPluginsReading", "()V")) {
+        return;
+    }
+
+    jmiDisableDeviceIdsFromPluginsReading.env->CallVoidMethod(config, jmiDisableDeviceIdsFromPluginsReading.methodID);
 #endif
 }
 
@@ -519,6 +575,62 @@ void AdjustConfig2dx::setDeferredDeeplinkCallback(bool(*deferredDeeplinkCallback
 #endif
 }
 
+void AdjustConfig2dx::setRemoteTriggerCallback(void(*callback)(AdjustRemoteTrigger2dx remoteTrigger)) {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+    if (config == NULL) {
+        return;
+    }
+
+    setRemoteTriggerCallbackMethod(callback);
+    cocos2d::JniMethodInfo jmiSetCallback;
+    if (!cocos2d::JniHelper::getMethodInfo(jmiSetCallback, "com/adjust/sdk/AdjustConfig", "setOnRemoteTriggerListener", "(Lcom/adjust/sdk/OnRemoteTriggerListener;)V")) {
+        return;
+    }
+    cocos2d::JniMethodInfo jmiInit;
+    if (!cocos2d::JniHelper::getMethodInfo(jmiInit, "com/adjust/sdk/Adjust2dxRemoteTriggerCallback", "<init>", "()V")) {
+        return;
+    }
+
+    jclass jclsAdjust2dxRemoteTriggerCallback = jmiInit.env->FindClass("com/adjust/sdk/Adjust2dxRemoteTriggerCallback");
+    jmethodID jmidInit = jmiInit.env->GetMethodID(jclsAdjust2dxRemoteTriggerCallback, "<init>", "()V");
+    jobject jCallbackProxy = jmiInit.env->NewObject(jclsAdjust2dxRemoteTriggerCallback, jmidInit);
+    jmiSetCallback.env->CallVoidMethod(config, jmiSetCallback.methodID, jCallbackProxy);
+    jmiInit.env->DeleteLocalRef(jCallbackProxy);
+#elif (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
+    if (isConfigSet) {
+        config.setRemoteTriggerCallback(callback);
+    }
+#endif
+}
+
+void AdjustConfig2dx::setThirdPartySharingSettingsChangedCallback(void(*callback)(AdjustThirdPartySharingResult2dx thirdPartySharingResult)) {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+    if (config == NULL) {
+        return;
+    }
+
+    setThirdPartySharingSettingsChangedCallbackMethod(callback);
+    cocos2d::JniMethodInfo jmiSetCallback;
+    if (!cocos2d::JniHelper::getMethodInfo(jmiSetCallback, "com/adjust/sdk/AdjustConfig", "setOnThirdPartySharingSettingsChangedListener", "(Lcom/adjust/sdk/OnThirdPartySharingSettingsChangedListener;)V")) {
+        return;
+    }
+    cocos2d::JniMethodInfo jmiInit;
+    if (!cocos2d::JniHelper::getMethodInfo(jmiInit, "com/adjust/sdk/Adjust2dxThirdPartySharingSettingsChangedCallback", "<init>", "()V")) {
+        return;
+    }
+
+    jclass jclsAdjust2dxThirdPartySharingSettingsChangedCallback = jmiInit.env->FindClass("com/adjust/sdk/Adjust2dxThirdPartySharingSettingsChangedCallback");
+    jmethodID jmidInit = jmiInit.env->GetMethodID(jclsAdjust2dxThirdPartySharingSettingsChangedCallback, "<init>", "()V");
+    jobject jCallbackProxy = jmiInit.env->NewObject(jclsAdjust2dxThirdPartySharingSettingsChangedCallback, jmidInit);
+    jmiSetCallback.env->CallVoidMethod(config, jmiSetCallback.methodID, jCallbackProxy);
+    jmiInit.env->DeleteLocalRef(jCallbackProxy);
+#elif (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
+    if (isConfigSet) {
+        config.setThirdPartySharingSettingsChangedCallback(callback);
+    }
+#endif
+}
+
 void AdjustConfig2dx::setSkanUpdatedCallback(void (*callback)(std::unordered_map<std::string, std::string> data)) {
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
 #elif (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
@@ -616,6 +728,42 @@ void AdjustConfig2dx::setStoreInfo(AdjustStoreInfo2dx storeInfo) {
 #elif (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
     if (isConfigSet) {
         config.setStoreInfo(storeInfo.getStoreInfo());
+    }
+#endif
+}
+
+void AdjustConfig2dx::disableFbIdReading() {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+    if (config == NULL) {
+        return;
+    }
+    cocos2d::JniMethodInfo jmiDisableFbIdReading;
+    if (!cocos2d::JniHelper::getMethodInfo(jmiDisableFbIdReading, "com/adjust/sdk/AdjustConfig", "disableFbIdReading", "()V")) {
+        return;
+    }
+
+    jmiDisableFbIdReading.env->CallVoidMethod(config, jmiDisableFbIdReading.methodID);
+#elif (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
+    if (isConfigSet) {
+        config.disableFbIdReading();
+    }
+#endif
+}
+
+void AdjustConfig2dx::disableDeviceIdsReading() {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+    if (config == NULL) {
+        return;
+    }
+    cocos2d::JniMethodInfo jmiDisableDeviceIdsReading;
+    if (!cocos2d::JniHelper::getMethodInfo(jmiDisableDeviceIdsReading, "com/adjust/sdk/AdjustConfig", "disableDeviceIdsReading", "()V")) {
+        return;
+    }
+
+    jmiDisableDeviceIdsReading.env->CallVoidMethod(config, jmiDisableDeviceIdsReading.methodID);
+#elif (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
+    if (isConfigSet) {
+        config.disableDeviceIdsReading();
     }
 #endif
 }

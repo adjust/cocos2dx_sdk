@@ -21,6 +21,8 @@ void ADJAdjust2dx::initSdk(ADJConfig2dx adjustConfig) {
     BOOL isSessionFailureCallbackImplemented = NULL != adjustConfig.getSessionFailureCallback() ? YES : NO;
     BOOL isDeferredDeeplinkCallbackImplemented = NULL != adjustConfig.getDeferredDeeplinkCallback() ? YES : NO;
     BOOL isSkanUpdatedCallbackImplemented = NULL != adjustConfig.getSkanUpdatedCallback() ? YES : NO;
+    BOOL isRemoteTriggerCallbackImplemented = NULL != adjustConfig.getRemoteTriggerCallback() ? YES : NO;
+    BOOL isThirdPartySharingSettingsChangedCallbackImplemented = NULL != adjustConfig.getThirdPartySharingSettingsChangedCallback() ? YES : NO;
 
     if (isAttributionCallbackImplemented
         || isEventSuccessCallbackImplemented
@@ -28,7 +30,9 @@ void ADJAdjust2dx::initSdk(ADJConfig2dx adjustConfig) {
         || isSessionSuccessCallbackImplemented
         || isSessionFailureCallbackImplemented
         || isDeferredDeeplinkCallbackImplemented
-        || isSkanUpdatedCallbackImplemented)
+        || isSkanUpdatedCallbackImplemented
+        || isRemoteTriggerCallbackImplemented
+        || isThirdPartySharingSettingsChangedCallbackImplemented)
     {
         ((ADJConfig *)adjustConfig.getConfig()).delegate =
         [ADJDelegate2dx getInstanceWithSwizzleAttributionCallback:isAttributionCallbackImplemented
@@ -38,13 +42,17 @@ void ADJAdjust2dx::initSdk(ADJConfig2dx adjustConfig) {
                                     swizzleSessionFailureCallback:isSessionFailureCallbackImplemented
                                   swizzleDeferredDeeplinkCallback:isDeferredDeeplinkCallbackImplemented
                                        swizzleSkanUpdatedCallback:isSkanUpdatedCallbackImplemented
+                                     swizzleRemoteTriggerCallback:isRemoteTriggerCallbackImplemented
+                  swizzleThirdPartySharingSettingsChangedCallback:isThirdPartySharingSettingsChangedCallbackImplemented
                                             attributionCallbackId:adjustConfig.getAttributionCallback()
                                            eventSuccessCallbackId:adjustConfig.getEventSuccessCallback()
                                            eventFailureCallbackId:adjustConfig.getEventFailureCallback()
                                          sessionSuccessCallbackId:adjustConfig.getSessionSuccessCallback()
                                          sessionFailureCallbackId:adjustConfig.getSessionFailureCallback()
                                        deferredDeeplinkCallbackId:adjustConfig.getDeferredDeeplinkCallback()
-                                            skanUpdatedCallbackId:adjustConfig.getSkanUpdatedCallback()];
+                                            skanUpdatedCallbackId:adjustConfig.getSkanUpdatedCallback()
+                                          remoteTriggerCallbackId:adjustConfig.getRemoteTriggerCallback()
+                       thirdPartySharingSettingsChangedCallbackId:adjustConfig.getThirdPartySharingSettingsChangedCallback()];
     }
 
     [Adjust initSdk:(ADJConfig *)adjustConfig.getConfig()];
@@ -578,6 +586,16 @@ void ADJAdjust2dx::getAttributionWithTimeout(int timeoutInMilliseconds, std::fun
             jsonResponse);
 
         callback(attribution2dx);
+    }];
+}
+
+void ADJAdjust2dx::getThirdPartySharingSettingsWithTimeout(int timeoutInMilliseconds, std::function<void(AdjustThirdPartySharingResult2dx)> callback) {
+    [Adjust thirdPartySharingSettingsWithTimeout:timeoutInMilliseconds completionHandler:^(ADJThirdPartySharingResult * _Nullable thirdPartySharingResult) {
+        std::string thirdPartySharingSettingsJson;
+        if (thirdPartySharingResult != nil && thirdPartySharingResult.thirdPartySharingSettingsJson != nil) {
+            thirdPartySharingSettingsJson = std::string([thirdPartySharingResult.thirdPartySharingSettingsJson UTF8String]);
+        }
+        callback(AdjustThirdPartySharingResult2dx(thirdPartySharingSettingsJson));
     }];
 }
 

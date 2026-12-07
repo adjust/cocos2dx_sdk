@@ -13,12 +13,15 @@
 #include <map>
 #include <functional>
 #include <atomic>
+#include <mutex>
 #include "Adjust/AdjustAttribution2dx.h"
 #include "Adjust/AdjustEventFailure2dx.h"
 #include "Adjust/AdjustEventSuccess2dx.h"
 #include "Adjust/AdjustSessionFailure2dx.h"
 #include "Adjust/AdjustSessionSuccess2dx.h"
 #include "Adjust/AdjustPurchaseVerificationResult2dx.h"
+#include "Adjust/AdjustRemoteTrigger2dx.h"
+#include "Adjust/AdjustThirdPartySharingResult2dx.h"
 
 // Callback maps for std::function support
 namespace AdjustProxy2dxInternal {
@@ -32,7 +35,8 @@ namespace AdjustProxy2dxInternal {
         CALLBACK_TYPE_GOOGLE_AD_ID = 7,
         CALLBACK_TYPE_AMAZON_AD_ID = 8,
         CALLBACK_TYPE_VERIFY_PLAY_STORE_PURCHASE = 9,
-        CALLBACK_TYPE_VERIFY_AND_TRACK_PLAY_STORE_PURCHASE = 10
+        CALLBACK_TYPE_VERIFY_AND_TRACK_PLAY_STORE_PURCHASE = 10,
+        CALLBACK_TYPE_THIRD_PARTY_SHARING_SETTINGS = 11
     };
     
     extern std::atomic<int64_t> callbackIdCounter;
@@ -46,9 +50,32 @@ namespace AdjustProxy2dxInternal {
     extern std::map<int64_t, std::function<void(std::string)>> amazonAdIdCallbackMap;
     extern std::map<int64_t, std::function<void(AdjustPurchaseVerificationResult2dx)>> verifyPlayStorePurchaseCallbackMap;
     extern std::map<int64_t, std::function<void(AdjustPurchaseVerificationResult2dx)>> verifyAndTrackPlayStorePurchaseCallbackMap;
+    extern std::map<int64_t, std::function<void(AdjustThirdPartySharingResult2dx)>> thirdPartySharingSettingsCallbackMap;
     
+    // the maps get written on the cocos thread and read on the thread the native SDK answers on
+    extern std::mutex callbackMutex;
+
     int64_t getNextCallbackId();
     void removeCallback(int64_t callbackId, int callbackType);
+
+    template <typename T>
+    void storeCallback(std::map<int64_t, T> &callbackMap, int64_t callbackId, const T &callback) {
+        std::lock_guard<std::mutex> lock(callbackMutex);
+        callbackMap[callbackId] = callback;
+    }
+
+    // removes the callback from the map and returns it, empty when it is not there
+    template <typename T>
+    T takeCallback(std::map<int64_t, T> &callbackMap, int64_t callbackId) {
+        std::lock_guard<std::mutex> lock(callbackMutex);
+        T callback;
+        auto it = callbackMap.find(callbackId);
+        if (it != callbackMap.end()) {
+            callback = it->second;
+            callbackMap.erase(it);
+        }
+        return callback;
+    }
 }
 
 extern "C" {
@@ -58,6 +85,8 @@ extern "C" {
     static void (*sessionTrackingFailedCallbackMethod)(AdjustSessionFailure2dx sessionFailure);
     static void (*sessionTrackingSucceededCallbackMethod)(AdjustSessionSuccess2dx sessionSuccess);
     static bool (*deferredDeeplinkCallbackMethod)(std::string deeplink);
+    static void (*remoteTriggerCallbackMethod)(AdjustRemoteTrigger2dx remoteTrigger);
+    static void (*thirdPartySharingSettingsChangedCallbackMethod)(AdjustThirdPartySharingResult2dx thirdPartySharingResult);
     static void (*isEnabledCallbackMethod)(bool isEnabled);
     static void (*googleAdIdCallbackMethod)(std::string googleAdId);
     static void (*amazonAdIdCallbackMethod)(std::string amazonAdId);
@@ -83,6 +112,12 @@ extern "C" {
     (JNIEnv *, jobject, jobject);
     JNIEXPORT bool JNICALL Java_com_adjust_sdk_Adjust2dxDeferredDeeplinkCallback_deferredDeeplinkReceived
     (JNIEnv *, jobject, jstring);
+    JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxRemoteTriggerCallback_remoteTriggerReceived
+    (JNIEnv *, jobject, jstring, jstring);
+    JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxThirdPartySharingSettingsChangedCallback_thirdPartySharingSettingsChanged
+    (JNIEnv *, jobject, jstring);
+    JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxThirdPartySharingSettingsCallback_thirdPartySharingSettingsReadWithId
+    (JNIEnv *, jobject, jstring, jlong);
     JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxIsEnabledCallback_isEnabledRead
     (JNIEnv *, jobject, jboolean);
     JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxIsEnabledCallback_isEnabledReadWithId
@@ -133,6 +168,8 @@ extern "C" {
     void setSessionTrackingFailedCallbackMethod(void (*callback)(AdjustSessionFailure2dx sessionFailure));
     void setSessionTrackingSucceededCallbackMethod(void (*callback)(AdjustSessionSuccess2dx sessionSuccess));
     void setDeferredDeeplinkCallbackMethod(bool (*callback)(std::string deeplink));
+    void setRemoteTriggerCallbackMethod(void (*callback)(AdjustRemoteTrigger2dx remoteTrigger));
+    void setThirdPartySharingSettingsChangedCallbackMethod(void (*callback)(AdjustThirdPartySharingResult2dx thirdPartySharingResult));
     void setIsEnabledCallbackMethod(void (*callback)(bool isEnabled));
     void setGoogleAdIdCallbackMethod(void (*callback)(std::string googleAdId));
     void setAmazonAdIdCallbackMethod(void (*callback)(std::string amazonAdId));
