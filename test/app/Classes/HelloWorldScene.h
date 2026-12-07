@@ -16,12 +16,12 @@
 class TestApp : public cocos2d::Scene {
 private:
     void initTestLibrary();
+    void startTestSession();
+    void layout();
 
 public:
     static cocos2d::Scene *createScene();
     virtual bool init();
-    void onStartTestSession(cocos2d::Ref *pSender);
-    void makeButton(cocos2d::Menu *menu, std::string title, cocos2d::Vec2 position, const cocos2d::ccMenuCallback &callback);
 
     CREATE_FUNC(TestApp);
 };
