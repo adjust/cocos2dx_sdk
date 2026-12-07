@@ -9,6 +9,10 @@
 #### Changed
 - Updated the Adjust Signature library version to 5.8.0.
 
+#### Fixed
+- Fixed an issue on Android where callbacks of getter methods called in quick succession could get lost.
+- Fixed an issue on Android where the `isEnabled` callback was not invoked when the SDK was disabled.
+
 #### Native SDKs
 - [iOS@v5.8.2][ios_sdk_v5.8.2]
 - [Android@v5.8.1][android_sdk_v5.8.1]
