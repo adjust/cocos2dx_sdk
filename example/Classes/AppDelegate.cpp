@@ -19,10 +19,8 @@ using namespace CocosDenshion;
 
 USING_NS_CC;
 
-static cocos2d::Size designResolutionSize = cocos2d::Size(480, 320);
-static cocos2d::Size smallResolutionSize = cocos2d::Size(480, 320);
-static cocos2d::Size mediumResolutionSize = cocos2d::Size(1024, 768);
-static cocos2d::Size largeResolutionSize = cocos2d::Size(2048, 1536);
+// portrait layout 400 units wide, so one unit is about one point or dp
+static const float designWidth = 400;
 
 AppDelegate::AppDelegate() {
 }
@@ -56,41 +54,20 @@ bool AppDelegate::applicationDidFinishLaunching() {
     auto glview = director->getOpenGLView();
     if (!glview) {
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_WIN32) || (CC_TARGET_PLATFORM == CC_PLATFORM_MAC) || (CC_TARGET_PLATFORM == CC_PLATFORM_LINUX)
-        glview = GLViewImpl::createWithRect("examples", cocos2d::Rect(0, 0, designResolutionSize.width, designResolutionSize.height));
+        glview = GLViewImpl::createWithRect("examples", cocos2d::Rect(0, 0, designWidth, designWidth * 2));
 #else
         glview = GLViewImpl::create("examples");
 #endif
         director->setOpenGLView(glview);
     }
 
-    // turn on display FPS
-    director->setDisplayStats(true);
-
-    // set FPS. the default value is 1.0/60 if you don't call this
+    // Set FPS. The default value is 1.0/60 if you don't call this
     director->setAnimationInterval(1.0f / 60);
 
-    // Set the design resolution
-    glview->setDesignResolutionSize(designResolutionSize.width, designResolutionSize.height,
-                                    ResolutionPolicy::NO_BORDER);
+    // Draw text and shapes at the full screen resolution
     auto frameSize = glview->getFrameSize();
-    // if the frame's height is larger than the height of medium size.
-    if (frameSize.height > mediumResolutionSize.height) {
-        director->setContentScaleFactor(
-                MIN(largeResolutionSize.height / designResolutionSize.height,
-                    largeResolutionSize.width / designResolutionSize.width));
-    }
-        // if the frame's height is larger than the height of small size.
-    else if (frameSize.height > smallResolutionSize.height) {
-        director->setContentScaleFactor(
-                MIN(mediumResolutionSize.height / designResolutionSize.height,
-                    mediumResolutionSize.width / designResolutionSize.width));
-    }
-        // if the frame's height is smaller than the height of medium size.
-    else {
-        director->setContentScaleFactor(
-                MIN(smallResolutionSize.height / designResolutionSize.height,
-                    smallResolutionSize.width / designResolutionSize.width));
-    }
+    glview->setDesignResolutionSize(designWidth, frameSize.height * designWidth / frameSize.width, ResolutionPolicy::FIXED_WIDTH);
+    director->setContentScaleFactor(frameSize.width / designWidth);
 
     register_all_packages();
 
@@ -108,22 +85,37 @@ bool AppDelegate::applicationDidFinishLaunching() {
 void AppDelegate::initAdjust() {
     auto adjustConfig = AdjustConfig2dx("2fm9gkqubvpc", AdjustEnvironmentSandbox2dx);
     adjustConfig.setLogLevel(AdjustLogLevel2dxVerbose);
-    // adjustConfig.setDelayStart(6.0);
-    // adjustConfig.setSendInBackground(true);
+    adjustConfig.setAttributionCallback([](AdjustAttribution2dx attribution) {
+        CCLOG("[AdjustExample]: Attribution changed: %s", attribution.getJsonResponse().c_str());
+    });
+    adjustConfig.setSessionSuccessCallback([](AdjustSessionSuccess2dx sessionSuccess) {
+        CCLOG("[AdjustExample]: Session tracking succeeded: %s", sessionSuccess.getMessage().c_str());
+    });
+    adjustConfig.setSessionFailureCallback([](AdjustSessionFailure2dx sessionFailure) {
+        CCLOG("[AdjustExample]: Session tracking failed: %s", sessionFailure.getMessage().c_str());
+    });
+    adjustConfig.setEventSuccessCallback([](AdjustEventSuccess2dx eventSuccess) {
+        CCLOG("[AdjustExample]: Event tracking succeeded: %s", eventSuccess.getEventToken().c_str());
+    });
+    adjustConfig.setEventFailureCallback([](AdjustEventFailure2dx eventFailure) {
+        CCLOG("[AdjustExample]: Event tracking failed: %s", eventFailure.getEventToken().c_str());
+    });
+    adjustConfig.setDeferredDeeplinkCallback([](std::string deeplink) {
+        CCLOG("[AdjustExample]: Deferred deep link: %s", deeplink.c_str());
+        return true;
+    });
+    adjustConfig.setRemoteTriggerCallback([](AdjustRemoteTrigger2dx remoteTrigger) {
+        CCLOG("[AdjustExample]: Remote trigger: %s %s", remoteTrigger.getLabel().c_str(), remoteTrigger.getPayload().c_str());
+    });
 
-    Adjust2dx::addSessionCallbackParameter("scpk1", "scpv1");
-    Adjust2dx::addSessionCallbackParameter("scpk2", "scpv2");
+    Adjust2dx::addGlobalCallbackParameter("dummy_foo", "dummy_bar");
+    Adjust2dx::addGlobalCallbackParameter("dummy_foo_foo", "dummy_bar");
+    Adjust2dx::addGlobalPartnerParameter("dummy_foo", "dummy_bar");
+    Adjust2dx::addGlobalPartnerParameter("dummy_foo_foo", "dummy_bar");
+    Adjust2dx::removeGlobalCallbackParameter("dummy_foo");
+    Adjust2dx::removeGlobalPartnerParameter("dummy_foo");
 
-    Adjust2dx::addSessionPartnerParameter("sppk1", "sppv1");
-    Adjust2dx::addSessionPartnerParameter("sppk2", "sppv2");
-
-    Adjust2dx::removeSessionCallbackParameter("scpk1");
-    Adjust2dx::removeSessionPartnerParameter("sppk2");
-
-    // Adjust2dx::resetSessionCallbackParameters();
-    // Adjust2dx::resetSessionPartnerParameters();
-
-    Adjust2dx::start(adjustConfig);
+    Adjust2dx::initSdk(adjustConfig);
 }
 
 // This function will be called when the app is inactive. Note, when receiving a phone call it is invoked.
