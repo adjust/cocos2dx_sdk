@@ -36,7 +36,8 @@ namespace AdjustProxy2dxInternal {
         CALLBACK_TYPE_AMAZON_AD_ID = 8,
         CALLBACK_TYPE_VERIFY_PLAY_STORE_PURCHASE = 9,
         CALLBACK_TYPE_VERIFY_AND_TRACK_PLAY_STORE_PURCHASE = 10,
-        CALLBACK_TYPE_THIRD_PARTY_SHARING_SETTINGS = 11
+        CALLBACK_TYPE_THIRD_PARTY_SHARING_SETTINGS = 11,
+        CALLBACK_TYPE_EXTERNAL_USER_ID = 12
     };
     
     extern std::atomic<int64_t> callbackIdCounter;
@@ -51,6 +52,7 @@ namespace AdjustProxy2dxInternal {
     extern std::map<int64_t, std::function<void(AdjustPurchaseVerificationResult2dx)>> verifyPlayStorePurchaseCallbackMap;
     extern std::map<int64_t, std::function<void(AdjustPurchaseVerificationResult2dx)>> verifyAndTrackPlayStorePurchaseCallbackMap;
     extern std::map<int64_t, std::function<void(AdjustThirdPartySharingResult2dx)>> thirdPartySharingSettingsCallbackMap;
+    extern std::map<int64_t, std::function<void(std::string)>> externalUserIdCallbackMap;
     
     // the maps get written on the cocos thread and read on the thread the native SDK answers on
     extern std::mutex callbackMutex;
@@ -117,6 +119,8 @@ extern "C" {
     JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxThirdPartySharingSettingsChangedCallback_thirdPartySharingSettingsChanged
     (JNIEnv *, jobject, jstring);
     JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxThirdPartySharingSettingsCallback_thirdPartySharingSettingsReadWithId
+    (JNIEnv *, jobject, jstring, jlong);
+    JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxExternalUserIdCallback_externalUserIdReadWithId
     (JNIEnv *, jobject, jstring, jlong);
     JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxIsEnabledCallback_isEnabledRead
     (JNIEnv *, jobject, jboolean);

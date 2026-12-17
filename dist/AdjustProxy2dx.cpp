@@ -25,6 +25,7 @@ namespace AdjustProxy2dxInternal {
     std::map<int64_t, std::function<void(AdjustPurchaseVerificationResult2dx)>> verifyPlayStorePurchaseCallbackMap;
     std::map<int64_t, std::function<void(AdjustPurchaseVerificationResult2dx)>> verifyAndTrackPlayStorePurchaseCallbackMap;
     std::map<int64_t, std::function<void(AdjustThirdPartySharingResult2dx)>> thirdPartySharingSettingsCallbackMap;
+    std::map<int64_t, std::function<void(std::string)>> externalUserIdCallbackMap;
     
     int64_t getNextCallbackId() {
         return callbackIdCounter.fetch_add(1);
@@ -65,6 +66,9 @@ namespace AdjustProxy2dxInternal {
                 break;
             case CALLBACK_TYPE_THIRD_PARTY_SHARING_SETTINGS:
                 thirdPartySharingSettingsCallbackMap.erase(callbackId);
+                break;
+            case CALLBACK_TYPE_EXTERNAL_USER_ID:
+                externalUserIdCallbackMap.erase(callbackId);
                 break;
         }
     }
@@ -709,6 +713,24 @@ JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxThirdPartySharingSettingsCal
     }
 
     callback(AdjustThirdPartySharingResult2dx(thirdPartySharingSettingsJson));
+}
+
+JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxExternalUserIdCallback_externalUserIdReadWithId
+(JNIEnv *env, jobject obj, jstring jExternalUserId, jlong jCallbackId) {
+    int64_t callbackId = (int64_t)jCallbackId;
+    auto callback = AdjustProxy2dxInternal::takeCallback(AdjustProxy2dxInternal::externalUserIdCallbackMap, callbackId);
+    if (!callback) {
+        return;
+    }
+
+    std::string externalUserId = "";
+    if (NULL != jExternalUserId) {
+        const char *externalUserIdCStr = env->GetStringUTFChars(jExternalUserId, NULL);
+        externalUserId = std::string(externalUserIdCStr);
+        env->ReleaseStringUTFChars(jExternalUserId, externalUserIdCStr);
+    }
+
+    callback(externalUserId);
 }
 
 JNIEXPORT void JNICALL Java_com_adjust_sdk_Adjust2dxIsEnabledCallback_isEnabledRead
