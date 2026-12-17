@@ -957,6 +957,79 @@ void Adjust2dx::setExternalDeviceIdInDelay(std::string externalDeviceId) {
 #endif
 }
 
+void Adjust2dx::setExternalUserId(std::string externalUserId) {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
+    ADJAdjust2dx::setExternalUserId(externalUserId);
+#elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+    cocos2d::JniMethodInfo jmiSetExternalUserId;
+    if (!cocos2d::JniHelper::getStaticMethodInfo(jmiSetExternalUserId, "com/adjust/sdk/Adjust", "setExternalUserId", "(Ljava/lang/String;Landroid/content/Context;)V")) {
+        return;
+    }
+    cocos2d::JniMethodInfo jmiGetContext;
+    if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetContext, "org/cocos2dx/lib/Cocos2dxActivity", "getContext", "()Landroid/content/Context;")) {
+        return;
+    }
+
+    jstring jExternalUserId = jmiSetExternalUserId.env->NewStringUTF(externalUserId.c_str());
+    jobject jContext = (jobject)jmiGetContext.env->CallStaticObjectMethod(jmiGetContext.classID, jmiGetContext.methodID);
+    jmiSetExternalUserId.env->CallStaticVoidMethod(jmiSetExternalUserId.classID, jmiSetExternalUserId.methodID, jExternalUserId, jContext);
+    jmiGetContext.env->DeleteLocalRef(jContext);
+    jmiSetExternalUserId.env->DeleteLocalRef(jExternalUserId);
+#endif
+}
+
+void Adjust2dx::getExternalUserId(std::function<void(std::string)> callback) {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
+    ADJAdjust2dx::getExternalUserId(callback);
+#elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+    int64_t callbackId = AdjustProxy2dxInternal::getNextCallbackId();
+    AdjustProxy2dxInternal::storeCallback(AdjustProxy2dxInternal::externalUserIdCallbackMap, callbackId, callback);
+
+    cocos2d::JniMethodInfo jmiGetExternalUserId;
+    if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetExternalUserId, "com/adjust/sdk/Adjust", "getExternalUserId", "(Landroid/content/Context;Lcom/adjust/sdk/OnExternalUserIdReadListener;)V")) {
+        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_EXTERNAL_USER_ID);
+        return;
+    }
+    cocos2d::JniMethodInfo jmiInit;
+    if (!cocos2d::JniHelper::getMethodInfo(jmiInit, "com/adjust/sdk/Adjust2dxExternalUserIdCallback", "<init>", "(J)V")) {
+        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_EXTERNAL_USER_ID);
+        return;
+    }
+    cocos2d::JniMethodInfo jmiGetContext;
+    if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetContext, "org/cocos2dx/lib/Cocos2dxActivity", "getContext", "()Landroid/content/Context;")) {
+        AdjustProxy2dxInternal::removeCallback(callbackId, AdjustProxy2dxInternal::CALLBACK_TYPE_EXTERNAL_USER_ID);
+        return;
+    }
+
+    jclass clsAdjust2dxExternalUserIdCallback = jmiInit.env->FindClass("com/adjust/sdk/Adjust2dxExternalUserIdCallback");
+    jmethodID jmidInit = jmiInit.env->GetMethodID(clsAdjust2dxExternalUserIdCallback, "<init>", "(J)V");
+    jobject jCallbackProxy = jmiInit.env->NewObject(clsAdjust2dxExternalUserIdCallback, jmidInit, (jlong)callbackId);
+    jobject jContext = (jobject)jmiGetContext.env->CallStaticObjectMethod(jmiGetContext.classID, jmiGetContext.methodID);
+    jmiGetExternalUserId.env->CallStaticVoidMethod(jmiGetExternalUserId.classID, jmiGetExternalUserId.methodID, jContext, jCallbackProxy);
+    jmiGetContext.env->DeleteLocalRef(jContext);
+    jmiInit.env->DeleteLocalRef(jCallbackProxy);
+#endif
+}
+
+void Adjust2dx::removeExternalUserId() {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
+    ADJAdjust2dx::removeExternalUserId();
+#elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+    cocos2d::JniMethodInfo jmiRemoveExternalUserId;
+    if (!cocos2d::JniHelper::getStaticMethodInfo(jmiRemoveExternalUserId, "com/adjust/sdk/Adjust", "removeExternalUserId", "(Landroid/content/Context;)V")) {
+        return;
+    }
+    cocos2d::JniMethodInfo jmiGetContext;
+    if (!cocos2d::JniHelper::getStaticMethodInfo(jmiGetContext, "org/cocos2dx/lib/Cocos2dxActivity", "getContext", "()Landroid/content/Context;")) {
+        return;
+    }
+
+    jobject jContext = (jobject)jmiGetContext.env->CallStaticObjectMethod(jmiGetContext.classID, jmiGetContext.methodID);
+    jmiRemoveExternalUserId.env->CallStaticVoidMethod(jmiRemoveExternalUserId.classID, jmiRemoveExternalUserId.methodID, jContext);
+    jmiGetContext.env->DeleteLocalRef(jContext);
+#endif
+}
+
 void Adjust2dx::getGoogleAdId(void (*callback)(std::string googleAdId)) {
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
     setGoogleAdIdCallbackMethod(callback);

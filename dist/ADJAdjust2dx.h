@@ -87,6 +87,9 @@ public:
     static void enableCoppaComplianceInDelay();
     static void disableCoppaComplianceInDelay();
     static void setExternalDeviceIdInDelay(std::string);
+    static void setExternalUserId(std::string externalUserId);
+    static void getExternalUserId(std::function<void(std::string)> callback);
+    static void removeExternalUserId();
     // testing only
     static void trackSubsessionStart();
     static void trackSubsessionEnd();

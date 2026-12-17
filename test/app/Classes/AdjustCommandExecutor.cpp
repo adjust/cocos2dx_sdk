@@ -103,6 +103,12 @@ void AdjustCommandExecutor::executeCommand(Command *command) {
         this->playStoreKidsComplianceInDelay();
     } else if (command->methodName == "externalDeviceIdInDelay") {
         this->externalDeviceIdInDelay();
+    } else if (command->methodName == "setExternalUserId") {
+        this->setExternalUserId();
+    } else if (command->methodName == "removeExternalUserId") {
+        this->removeExternalUserId();
+    } else if (command->methodName == "externalUserIdGetter") {
+        this->externalUserIdGetter();
     }
 }
 
@@ -1338,4 +1344,39 @@ void AdjustCommandExecutor::playStoreKidsComplianceInDelay() {
 void AdjustCommandExecutor::externalDeviceIdInDelay() {
     std::string externalDeviceId = command->getFirstParameterValue("externalDeviceId");
     Adjust2dx::setExternalDeviceIdInDelay(externalDeviceId);
+}
+
+void AdjustCommandExecutor::setExternalUserId() {
+    std::string externalUserId = "";
+    if (this->command->containsParameter("externalUserId")) {
+        externalUserId = command->getFirstParameterValue("externalUserId");
+    }
+    Adjust2dx::setExternalUserId(externalUserId);
+}
+
+void AdjustCommandExecutor::removeExternalUserId() {
+    Adjust2dx::removeExternalUserId();
+}
+
+void AdjustCommandExecutor::externalUserIdGetter() {
+    std::string testCallbackId = "";
+    if (this->command->containsParameter("testCallbackId")) {
+        testCallbackId = command->getFirstParameterValue("testCallbackId");
+    }
+    std::string localExtraPath = this->basePath;
+    Adjust2dx::getExternalUserId([this, testCallbackId, localExtraPath](std::string externalUserId) {
+        if (externalUserId.empty()) {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
+            TestLib2dx::addInfoToSend("external_user_id", "nil");
+#elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+            TestLib2dx::addInfoToSend("external_user_id", "null");
+#endif
+        } else {
+            TestLib2dx::addInfoToSend("external_user_id", externalUserId);
+        }
+        if (!testCallbackId.empty()) {
+            TestLib2dx::addInfoToSend("test_callback_id", testCallbackId);
+        }
+        TestLib2dx::sendInfoToServer(localExtraPath);
+    });
 }

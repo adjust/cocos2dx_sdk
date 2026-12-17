@@ -79,6 +79,9 @@ public:
     static void enableCoppaComplianceInDelay();
     static void disableCoppaComplianceInDelay();
     static void setExternalDeviceIdInDelay(std::string);
+    static void setExternalUserId(std::string externalUserId);
+    static void getExternalUserId(std::function<void(std::string)> callback);
+    static void removeExternalUserId();
     // androind only
     [[deprecated("This method does not support lambda captures. Use the std::function overload instead.")]]
     static void getGoogleAdId(void (*callback)(std::string googleAdId));

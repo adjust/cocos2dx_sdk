@@ -728,6 +728,21 @@ void ADJAdjust2dx::setExternalDeviceIdInDelay(std::string externalDeviceId) {
     [Adjust setExternalDeviceIdInDelay:strExternalDeviceId];
 }
 
+void ADJAdjust2dx::setExternalUserId(std::string externalUserId) {
+    NSString *strExternalUserId = [NSString stringWithUTF8String:externalUserId.c_str()];
+    [Adjust setExternalUserId:strExternalUserId];
+}
+
+void ADJAdjust2dx::getExternalUserId(std::function<void(std::string)> callback) {
+    [Adjust externalUserIdWithCompletionHandler:^(NSString * _Nullable externalUserId) {
+        callback(externalUserId != nil ? std::string([externalUserId UTF8String]) : std::string());
+    }];
+}
+
+void ADJAdjust2dx::removeExternalUserId() {
+    [Adjust removeExternalUserId];
+}
+
 void ADJAdjust2dx::setTestOptions(std::map<std::string, std::string> stringTestOptionsMap,
                                   std::map<std::string, int> intTestOptionsMap) {
     NSMutableDictionary<NSString *, id> *objcTestOptionsMap =
