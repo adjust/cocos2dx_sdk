@@ -1,3 +1,13 @@
+### Version 5.9.0 (17th December 2026)
+#### Added
+- Added support for external user ID, a custom value that you can assign to a user. You can set, read and remove it by calling the `setExternalUserId`, `getExternalUserId` and `removeExternalUserId` methods of the `Adjust2dx` API.
+
+#### Native SDKs
+- [iOS@v5.9.0][ios_sdk_v5.9.0]
+- [Android@v5.9.0][android_sdk_v5.9.0]
+
+---
+
 ### Version 5.8.0 (7th December 2026)
 #### Added
 - Added support for remote trigger callbacks. You can now receive remote trigger updates by calling `setRemoteTriggerCallback` on your `AdjustConfig2dx` instance. Remote trigger payload is exposed as a JSON string in `getPayload`.
@@ -544,6 +554,7 @@ In case you were using beta version of the SDK v5, please switch to the official
 [ios_sdk_v5.4.5]: https://github.com/adjust/ios_sdk/tree/v5.4.5
 [ios_sdk_v5.5.0]: https://github.com/adjust/ios_sdk/tree/v5.5.0
 [ios_sdk_v5.8.2]: https://github.com/adjust/ios_sdk/tree/v5.8.2
+[ios_sdk_v5.9.0]: https://github.com/adjust/ios_sdk/tree/v5.9.0
 
 [android_sdk_v4.0.8]: https://github.com/adjust/android_sdk/tree/v4.0.8
 [android_sdk_v4.1.0]: https://github.com/adjust/android_sdk/tree/v4.1.0
@@ -575,5 +586,6 @@ In case you were using beta version of the SDK v5, please switch to the official
 [android_sdk_v5.4.4]: https://github.com/adjust/android_sdk/tree/v5.4.4
 [android_sdk_v5.5.0]: https://github.com/adjust/android_sdk/tree/v5.5.0
 [android_sdk_v5.8.1]: https://github.com/adjust/android_sdk/tree/v5.8.1
+[android_sdk_v5.9.0]: https://github.com/adjust/android_sdk/tree/v5.9.0
 
 [windows_sdk_v4.0.3]: https://github.com/adjust/windows_sdk/tree/v4.0.3
